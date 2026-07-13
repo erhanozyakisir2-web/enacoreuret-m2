@@ -182,6 +182,39 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
 /* ================= BADGES / STATS ================= */
 .badge{display:inline-block;padding:2px 8px;font-size:.7rem;font-weight:600;border-radius:12px;background:var(--soft);color:var(--accent-dark);border:1px solid #CFE5E5}
 .badge.amb{background:#FFF3EA;color:#A3541B;border-color:#F0D4BC}
+.badge.et{background:#F3EEFF;color:#5B3FA8;border-color:#DCD0F2}
+.badge.giris{background:#EAF7F0;color:#136B47;border-color:#BFE5D2}
+.badge.satis{background:#FFF3EA;color:#A3541B;border-color:#F0D4BC}
+.fchips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.fchip{
+  padding:7px 15px;border-radius:20px;border:1px solid var(--line);background:#fff;
+  font-size:.78rem;font-weight:600;color:var(--muted);transition:all .15s;
+}
+.fchip:hover{border-color:var(--accent);color:var(--accent)}
+.fchip.active{background:var(--ink);border-color:var(--ink);color:#fff}
+.logoPrev{max-height:64px;max-width:220px;border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff}
+/* ================= PDF / YAZDIRMA ================= */
+#printArea{display:none}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff!important}
+  header,nav,main,.toast,.lock,.overlay{display:none!important}
+  #printArea{display:block!important}
+}
+.p-doc{font-family:'Inter',sans-serif;color:#111;font-size:12px;line-height:1.5}
+.p-head{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:3px solid #0E7C7B;padding-bottom:12px;margin-bottom:16px}
+.p-logo{max-height:64px;max-width:220px;object-fit:contain}
+.p-firm{font-size:16px;font-weight:800}
+.p-title{font-family:'Saira Condensed',sans-serif;font-size:21px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#0F1C26}
+.p-meta{text-align:right;font-size:11px;color:#444}
+.p-sub{font-size:10px;color:#666}
+.p-tbl{width:100%;border-collapse:collapse;margin:10px 0}
+.p-tbl th{background:#EFF5F5;border:1px solid #BBB;padding:6px 8px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+.p-tbl td{border:1px solid #BBB;padding:6px 8px;font-size:11.5px;vertical-align:top}
+.p-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.p-tot td{background:#F5F8F8;font-weight:700}
+.p-note{font-size:11px;color:#333;margin-top:12px;white-space:pre-wrap}
+.p-foot{margin-top:22px;border-top:2px solid #0E7C7B;padding-top:8px;font-size:11px;display:flex;justify-content:space-between;color:#333}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
 .stat .sl{font-size:.68rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
@@ -316,7 +349,7 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
       <div class="hsub">Oto Bakım Ürünleri · Üretim Maliyet & Pazaryeri Kârlılık Sistemi</div>
     </div>
     <button class="hbtn" onclick="manualSync()" title="Buluttan yenile">⟳</button>
-    <span class="vbadge"><span class="savedot" id="savedot"></span>v2.1</span>
+    <span class="vbadge"><span class="savedot" id="savedot"></span>v3.0</span>
     <button class="hbtn" onclick="logout()" title="Oturumu kapat">Çıkış</button>
   </div>
   <nav>
@@ -325,7 +358,10 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
       <button class="tab" data-page="hammadde" onclick="goTab(this)">Hammadde & Ambalaj</button>
       <button class="tab" data-page="gider" onclick="goTab(this)">Genel Giderler</button>
       <button class="tab" data-page="recete" onclick="goTab(this)">Reçeteler</button>
+      <button class="tab" data-page="setler" onclick="goTab(this)">Setler</button>
+      <button class="tab" data-page="stok" onclick="goTab(this)">Stok & Satış</button>
       <button class="tab" data-page="pazaryeri" onclick="goTab(this)">Pazaryeri Satışı</button>
+      <button class="tab" data-page="rapor" onclick="goTab(this)">Raporlar & PDF</button>
       <button class="tab" data-page="yedek" onclick="goTab(this)">Yedekleme</button>
     </div>
   </nav>
@@ -365,7 +401,8 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
       <div><label>Tür</label>
         <select id="hTip">
           <option value="hammadde">Hammadde</option>
-          <option value="ambalaj">Ambalaj</option>
+          <option value="ambalaj">Ambalaj (şişe/kapak/koli)</option>
+          <option value="etiket">Etiket</option>
         </select>
       </div>
       <div><label>Kalem Adı</label><input id="hAd" placeholder="Örn: Sitrik Asit / 5L Bidon / Etiket"></div>
@@ -397,14 +434,25 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
     </table></div>
   </div>
   <div class="card">
-    <h2>Ambalaj Kalemleri</h2>
-    <p class="hint">Şişe, kapak, etiket, koli, tetikli başlık gibi ambalaj/paketleme kalemleri.</p>
+    <h2>Ambalaj Kalemleri (Şişe / Kapak / Koli)</h2>
+    <p class="hint">Şişe, kapak, koli, tetikli başlık gibi ambalaj/paketleme kalemleri.</p>
     <div class="twrap"><table>
       <thead><tr>
         <th>Kalem</th><th>Birim</th><th class="num">Alınan Miktar</th>
         <th class="num">Alış Fiyatı</th><th class="num">Birim Maliyet</th><th></th>
       </tr></thead>
       <tbody id="aTable"></tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>Etiketler</h2>
+    <p class="hint">Ürün etiketleri — ayrı envanter raporu alınabilir.</p>
+    <div class="twrap"><table>
+      <thead><tr>
+        <th>Kalem</th><th>Birim</th><th class="num">Alınan Miktar</th>
+        <th class="num">Alış Fiyatı</th><th class="num">Birim Maliyet</th><th></th>
+      </tr></thead>
+      <tbody id="eTable"></tbody>
     </table></div>
   </div>
 </section>
@@ -495,6 +543,87 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
   </div>
 </section>
 
+<!-- ==================== SETLER ==================== -->
+<section class="page" id="page-setler">
+  <div class="card">
+    <h2 id="sFormTitle">Yeni Set Oluştur</h2>
+    <p class="hint">Birden fazla ürünü tek pakette satmak için set tanımlayın (örn. "Enacore Oto Bakım Kova Seti"). Ürün ekledikçe maliyeti köşede görürsünüz — bu maliyet yalnızca size görünür, <b>PDF tekliflerde asla yer almaz</b>.</p>
+    <div class="frow c2">
+      <div><label>Set Adı</label><input id="sAd" placeholder="Örn: Enacore Oto Bakım Kova Seti"></div>
+      <div><label>Set Kodu (opsiyonel)</label><input id="sKod" placeholder="ENC-SET-01"></div>
+    </div>
+    <div class="divider"></div>
+    <label style="margin-bottom:8px">Set İçeriği (ürün + adet)</label>
+    <div id="setRows"></div>
+    <button class="btn btn-ghost btn-sm" onclick="addSetRow()">+ Ürün Ekle</button>
+    <div class="divider"></div>
+    <div class="frow c2">
+      <div><label>Set Satış Fiyatı (₺)</label><input id="sFiyat" type="number" step="any" min="0" placeholder="0" oninput="calcSetForm()"></div>
+      <div><label>Toplam Set Maliyeti (yalnızca size görünür)</label><input id="sMaliyetView" readonly value="₺0,00"></div>
+    </div>
+    <div class="subtotal"><span>Set Kârı</span><b id="sKar">₺0,00</b></div>
+    <div class="subtotal"><span>Kâr Marjı</span><b id="sMarj">0%</b></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="saveSet()" id="sSaveBtn">Seti Kaydet</button>
+      <button class="btn btn-ghost" onclick="resetSForm()" id="sCancelBtn" style="display:none">Vazgeç</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Kayıtlı Setler</h2>
+    <div class="twrap"><table>
+      <thead><tr><th>Set</th><th>İçerik</th><th class="num">Maliyet</th><th class="num">Satış Fiyatı</th><th class="num">Kâr</th><th class="num">Marj</th><th></th></tr></thead>
+      <tbody id="sTable"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ==================== STOK & SATIŞ ==================== -->
+<section class="page" id="page-stok">
+  <div class="stats" id="stokStats"></div>
+  <div class="card">
+    <h2>Stok Hareketi / Satış Ekle</h2>
+    <p class="hint">Üretim yaptığınızda "Stok Girişi", ürün sattığınızda "Satış" seçin. Satışlarda birim satış fiyatını girin — tarih, fiyat ve adet bilgisiyle kaydedilir.</p>
+    <div class="frow c4" style="grid-template-columns:1fr 2fr 1fr 1fr">
+      <div><label>İşlem Türü</label>
+        <select id="mvTip" onchange="onMvTip()">
+          <option value="giris">Stok Girişi (Üretim)</option>
+          <option value="satis">Satış</option>
+        </select>
+      </div>
+      <div><label>Ürün</label><select id="mvRecete"></select></div>
+      <div><label>Adet</label><input id="mvAdet" type="number" step="any" min="0" placeholder="0"></div>
+      <div><label>Birim Satış Fiyatı (₺)</label><input id="mvFiyat" type="number" step="any" min="0" placeholder="0" disabled></div>
+    </div>
+    <div class="frow c2">
+      <div><label>Tarih</label><input id="mvTarih" type="date"></div>
+      <div><label>Not (opsiyonel)</label><input id="mvNot" placeholder="Örn: Trendyol siparişi, X müşterisi"></div>
+    </div>
+    <button class="btn btn-primary" onclick="addHareket()">+ Kaydet</button>
+  </div>
+  <div class="card">
+    <h2>Mevcut Stok</h2>
+    <p class="hint">Ürün bazında giren, satılan ve kalan adetler. Stok değeri, birim üretim maliyeti üzerinden hesaplanır.</p>
+    <div class="twrap"><table>
+      <thead><tr><th>Ürün</th><th class="num">Giren</th><th class="num">Satılan</th><th class="num">Kalan</th><th class="num">Birim Maliyet</th><th class="num">Stok Değeri</th></tr></thead>
+      <tbody id="stokTable"></tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>Hareket & Satış Geçmişi</h2>
+    <div class="fchips" id="stokChips">
+      <button class="fchip" data-f="gun" onclick="setStokF('gun',this)">Bugün</button>
+      <button class="fchip" data-f="hafta" onclick="setStokF('hafta',this)">Bu Hafta</button>
+      <button class="fchip active" data-f="ay" onclick="setStokF('ay',this)">Bu Ay</button>
+      <button class="fchip" data-f="yil" onclick="setStokF('yil',this)">Bu Yıl</button>
+      <button class="fchip" data-f="tum" onclick="setStokF('tum',this)">Tümü</button>
+    </div>
+    <div class="twrap"><table>
+      <thead><tr><th>Tarih</th><th>İşlem</th><th>Ürün</th><th class="num">Adet</th><th class="num">Birim Fiyat</th><th class="num">Toplam</th><th>Not</th><th></th></tr></thead>
+      <tbody id="mvTable"></tbody>
+    </table></div>
+  </div>
+</section>
+
 <!-- ==================== PAZARYERİ ==================== -->
 <section class="page" id="page-pazaryeri">
   <div class="grid2">
@@ -560,6 +689,51 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
       <thead><tr><th>Tarih</th><th>Ürün</th><th>Pazaryeri</th><th class="num">Satış Fiyatı</th><th class="num">Kesintiler</th><th class="num">Maliyet</th><th class="num">Net Kâr</th><th class="num">Marj</th><th></th></tr></thead>
       <tbody id="salesTable"></tbody>
     </table></div>
+  </div>
+</section>
+
+<!-- ==================== RAPORLAR & PDF ==================== -->
+<section class="page" id="page-rapor">
+  <div class="card">
+    <h2>Firma Bilgileri & Logo (PDF Başlığı)</h2>
+    <p class="hint">Bu bilgiler tüm PDF raporlarının üst ve alt kısmında görünür.</p>
+    <div class="frow c3">
+      <div><label>Firma Adı</label><input id="fAd" onchange="updFirma('ad',this.value)"></div>
+      <div><label>Telefon</label><input id="fTel" onchange="updFirma('tel',this.value)"></div>
+      <div><label>E-posta</label><input id="fEmail" onchange="updFirma('email',this.value)"></div>
+    </div>
+    <div class="frow c2" style="align-items:center">
+      <div><label>Logo Yükle (PNG/JPG)</label><input type="file" id="fLogo" accept="image/*" style="padding:8px"></div>
+      <div id="fLogoPrev"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Envanter Raporları</h2>
+    <p class="hint">Butona basınca yazdırma ekranı açılır — oradan <b>"PDF olarak kaydet"</b> seçin. Telefonda: yazdırma ekranında paylaş/PDF seçeneğini kullanın.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="printEnvanter('hammadde')">🧪 Hammadde Envanteri</button>
+      <button class="btn btn-primary" onclick="printEnvanter('ambalaj')">🍶 Şişe / Kapak Envanteri</button>
+      <button class="btn btn-primary" onclick="printEnvanter('etiket')">🏷️ Etiket Envanteri</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Ürün Satış Fiyat Teklif Formu</h2>
+    <p class="hint">Müşteriye gönderilecek teklif formu. Dahil edilecek ürün ve setleri işaretleyin, teklif fiyatlarını girin. <b>Maliyet bilgileri PDF'te kesinlikle görünmez</b> — yalnızca ürün adları ve teklif fiyatları basılır.</p>
+    <div class="frow c2">
+      <div><label>Müşteri / Firma Adı (opsiyonel)</label><input id="tkMusteri" placeholder="Örn: ABC Otomotiv Ltd. Şti."></div>
+      <div><label>Teklif Notu</label><input id="tkNot" value="Fiyatlarımıza KDV dahil değildir. Teklif, tarihinden itibaren 15 gün geçerlidir."></div>
+    </div>
+    <h3>Ürünler</h3>
+    <div class="twrap" style="margin-bottom:14px"><table>
+      <thead><tr><th style="width:40px"></th><th>Ürün</th><th class="num">Teklif Fiyatı (₺)</th></tr></thead>
+      <tbody id="tkUrunList"></tbody>
+    </table></div>
+    <h3>Setler</h3>
+    <div class="twrap" style="margin-bottom:14px"><table>
+      <thead><tr><th style="width:40px"></th><th>Set</th><th class="num">Set Fiyatı</th></tr></thead>
+      <tbody id="tkSetList"></tbody>
+    </table></div>
+    <button class="btn btn-orange" onclick="printTeklif()">🖨 Teklif Formu Oluştur (PDF)</button>
   </div>
 </section>
 
@@ -640,6 +814,9 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
   </div>
 </div>
 
+<!-- PDF / Yazdırma Alanı -->
+<div id="printArea"></div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -649,7 +826,7 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
    Yenilikler: kalem kalem genel giderler, ayrı ambalaj bölümü,
    ürün başına tam maliyet kartı.
 ============================================================= */
-const APP_VERSION = "2.1";
+const APP_VERSION = "3.0";
 const LS_KEY = "enacore_v1";
 
 /* =============================================================
@@ -833,7 +1010,10 @@ function defaultState(){
     hammaddeler: [],          // {id, ad, birim, miktar, fiyat, tip:'hammadde'|'ambalaj'}
     giderler: [],             // {id, ad, tutar} — aylık genel gider kalemleri
     uretimAdet: 0,            // aylık ortalama üretim adedi
-    receteler: [],            // {id, ad, kod, icerik:[{hid,miktar}], ambalaj:[{hid,miktar}], iscilik}
+    receteler: [],            // {id, ad, kod, icerik, ambalaj, iscilik, partiHacim, sise, adimlar, satisFiyat}
+    setler: [],               // {id, ad, kod, icerik:[{rid, adet}], fiyat}
+    hareketler: [],           // {id, tarih:"YYYY-MM-DD", rid, tip:'giris'|'satis', adet, fiyat, not}
+    firma: {ad:"Enacore Oto Bakım Ürünleri", tel:"+90 532 747 27 05", email:"info@carenagroup.com", logo:""},
     pazaryerleri: [
       {id: uid(), ad:"Trendyol",    komisyon:21.5, islem:9.99, kargo:0},
       {id: uid(), ad:"Hepsiburada", komisyon:20,   islem:9.99, kargo:0},
@@ -853,11 +1033,15 @@ function migrate(s){
   s.hammaddeler.forEach(h => { if(!h.tip) h.tip = "hammadde"; });
   if(!Array.isArray(s.giderler)) s.giderler = [];
   if(!isFinite(s.uretimAdet)) s.uretimAdet = 0;
+  if(!Array.isArray(s.setler)) s.setler = [];
+  if(!Array.isArray(s.hareketler)) s.hareketler = [];
+  s.firma = Object.assign({ad:"Enacore Oto Bakım Ürünleri", tel:"+90 532 747 27 05", email:"info@carenagroup.com", logo:""}, s.firma || {});
   s.receteler.forEach(r => {
     if(!Array.isArray(r.ambalaj)) r.ambalaj = [];
     if(!Array.isArray(r.adimlar)) r.adimlar = [];
     if(!isFinite(r.partiHacim)) r.partiHacim = 0;
     if(!isFinite(r.sise)) r.sise = 0;
+    if(!isFinite(r.satisFiyat)) r.satisFiyat = 0;
     // v1.0'daki tek kalemlik "genel gider" alanını işçiliğe taşı (veri kaybını önlemek için)
     if(isFinite(r.genel) && r.genel > 0){ r.iscilik = (r.iscilik||0) + r.genel; }
     delete r.genel;
@@ -955,7 +1139,7 @@ function delHammadde(id){
 function itemRowHtml(h){
   return `<tr>
     <td><b>${esc(h.ad)}</b></td>
-    <td><span class="badge ${h.tip==='ambalaj'?'amb':''}">${esc(h.birim)}</span></td>
+    <td><span class="badge ${h.tip==='ambalaj'?'amb':h.tip==='etiket'?'et':''}">${esc(h.birim)}</span></td>
     <td class="num">${h.miktar.toLocaleString("tr-TR")} ${esc(h.birim)}</td>
     <td class="num">${fmt(h.fiyat)}</td>
     <td class="num"><b>${fmt(birimMaliyet(h))}</b> / ${esc(h.birim)}</td>
@@ -965,13 +1149,17 @@ function itemRowHtml(h){
     </div></td>
   </tr>`;
 }
+function isHam(h){ return !h.tip || h.tip === "hammadde"; }
 function renderHTables(){
-  const hs = S.hammaddeler.filter(h=>h.tip!=="ambalaj");
+  const hs = S.hammaddeler.filter(isHam);
   const as = S.hammaddeler.filter(h=>h.tip==="ambalaj");
+  const es = S.hammaddeler.filter(h=>h.tip==="etiket");
   $("hTable").innerHTML = hs.length ? hs.map(itemRowHtml).join("")
     : `<tr><td colspan="6" class="empty">Henüz hammadde yok. Yukarıdaki formdan tür "Hammadde" seçerek ekleyin.</td></tr>`;
   $("aTable").innerHTML = as.length ? as.map(itemRowHtml).join("")
-    : `<tr><td colspan="6" class="empty">Henüz ambalaj kalemi yok. Yukarıdaki formdan tür "Ambalaj" seçerek şişe, etiket, koli vb. ekleyin.</td></tr>`;
+    : `<tr><td colspan="6" class="empty">Henüz ambalaj kalemi yok. Formdan tür "Ambalaj" seçerek şişe, kapak, koli ekleyin.</td></tr>`;
+  $("eTable").innerHTML = es.length ? es.map(itemRowHtml).join("")
+    : `<tr><td colspan="6" class="empty">Henüz etiket yok. Formdan tür "Etiket" seçerek ekleyin.</td></tr>`;
 }
 
 /* ---------- Genel gider işlemleri ---------- */
@@ -1020,8 +1208,12 @@ function renderGiderSummary(){
 let editRId = null;
 
 function rowContainer(tip){ return tip==="ambalaj" ? "ambRows" : "ingRows"; }
+function tipMatch(h, tip){
+  // Reçetenin "ambalaj" bölümüne şişe/kapak/koli VE etiketler girebilir
+  return tip === "ambalaj" ? (h.tip === "ambalaj" || h.tip === "etiket") : isHam(h);
+}
 function rowHtml(tip, sel="", qty=""){
-  const items = S.hammaddeler.filter(h => (h.tip||"hammadde") === tip);
+  const items = S.hammaddeler.filter(h => tipMatch(h, tip));
   const opts = items.map(h=>
     `<option value="${h.id}" ${h.id===sel?"selected":""}>${esc(h.ad)} (${fmt(birimMaliyet(h))}/${esc(h.birim)})</option>`).join("");
   const ph = tip==="ambalaj" ? "— Ambalaj seç —" : "— Hammadde seç —";
@@ -1033,9 +1225,9 @@ function rowHtml(tip, sel="", qty=""){
   </div>`;
 }
 function addRow(tip, sel, qty){
-  const has = S.hammaddeler.some(h => (h.tip||"hammadde") === tip);
+  const has = S.hammaddeler.some(h => tipMatch(h, tip));
   if(!has){
-    toast(tip==="ambalaj" ? "Önce Hammadde & Ambalaj sekmesinden ambalaj kalemi ekleyin" : "Önce Hammadde & Ambalaj sekmesinden hammadde ekleyin");
+    toast(tip==="ambalaj" ? "Önce Hammadde & Ambalaj sekmesinden ambalaj/etiket kalemi ekleyin" : "Önce Hammadde & Ambalaj sekmesinden hammadde ekleyin");
     return;
   }
   $(rowContainer(tip)).insertAdjacentHTML("beforeend", rowHtml(tip, sel, qty ?? ""));
@@ -1184,6 +1376,9 @@ function resetRForm(){
   calcRecipeForm();
 }
 function delRecipe(id){
+  if(S.setler.some(s => s.icerik.some(i => i.rid === id))){
+    toast("Bu ürün bir sette kullanılıyor — önce setten çıkarın"); return;
+  }
   if(!confirm("Bu reçeteyi silmek istediğinize emin misiniz? (Kayıtlı fiyat hesaplamaları listede kalır)")) return;
   S.receteler = S.receteler.filter(x=>x.id!==id);
   persist(); renderAll(); toast("Reçete silindi");
@@ -1261,6 +1456,408 @@ function closeMk(){
 }
 document.addEventListener("keydown", e => { if(e.key === "Escape") closeMk(); });
 
+/* =============================================================
+   SETLER
+============================================================= */
+let editSId = null;
+function setRowHtml(sel="", adet=""){
+  const opts = S.receteler.map(r=>
+    `<option value="${r.id}" ${r.id===sel?"selected":""}>${esc(r.ad)} (maliyet: ${fmt(recipeTotal(r))})</option>`).join("");
+  return `<div class="ingrow">
+    <select class="setSel" onchange="calcSetForm()"><option value="">— Ürün seç —</option>${opts}</select>
+    <input class="setAdet" type="number" step="any" min="0" placeholder="Adet" value="${adet}" oninput="calcSetForm()">
+    <span class="icost">₺0,00</span>
+    <button class="xbtn" onclick="this.parentElement.remove();calcSetForm()" title="Satırı kaldır">×</button>
+  </div>`;
+}
+function addSetRow(sel, adet){
+  if(!S.receteler.length){ toast("Önce Reçeteler sekmesinden ürün oluşturun"); return; }
+  $("setRows").insertAdjacentHTML("beforeend", setRowHtml(sel, adet ?? ""));
+  calcSetForm();
+}
+function readSetRows(){
+  const rows = [];
+  document.querySelectorAll("#setRows .ingrow").forEach(r=>{
+    const rid = r.querySelector(".setSel").value;
+    const q = parseFloat(r.querySelector(".setAdet").value);
+    if(rid && isFinite(q) && q > 0) rows.push({rid, adet:q});
+  });
+  return rows;
+}
+function setMaliyet(s){
+  return (s.icerik||[]).reduce((t,i)=>{
+    const r = S.receteler.find(x=>x.id===i.rid);
+    return t + (r ? recipeTotal(r) * i.adet : 0);
+  },0);
+}
+function calcSetForm(){
+  let m = 0;
+  document.querySelectorAll("#setRows .ingrow").forEach(row=>{
+    const rid = row.querySelector(".setSel").value;
+    const q = parseFloat(row.querySelector(".setAdet").value) || 0;
+    const r = S.receteler.find(x=>x.id===rid);
+    const c = r ? recipeTotal(r) * q : 0;
+    row.querySelector(".icost").textContent = fmt(c);
+    m += c;
+  });
+  const f = num("sFiyat");
+  const kar = f - m;
+  $("sMaliyetView").value = fmt(m);
+  $("sKar").textContent = fmt(kar);
+  $("sKar").style.color = kar >= 0 ? "var(--ok)" : "var(--bad)";
+  $("sMarj").textContent = f > 0 ? pct(kar / f * 100) : "0%";
+}
+function saveSet(){
+  const ad = $("sAd").value.trim();
+  if(!ad){ toast("Set adı girin"); return; }
+  const icerik = readSetRows();
+  if(!icerik.length){ toast("Sete en az bir ürün ekleyin"); return; }
+  const data = {ad, kod:$("sKod").value.trim(), icerik, fiyat:num("sFiyat")};
+  if(editSId){
+    const s = S.setler.find(x=>x.id===editSId);
+    if(s) Object.assign(s, data);
+    toast("Set güncellendi");
+  }else{
+    S.setler.push({id:uid(), ...data});
+    toast("Set kaydedildi");
+  }
+  persist(); resetSForm(); renderAll();
+}
+function editSet(id){
+  const s = S.setler.find(x=>x.id===id); if(!s) return;
+  editSId = id;
+  $("sAd").value = s.ad; $("sKod").value = s.kod || ""; $("sFiyat").value = s.fiyat || "";
+  $("setRows").innerHTML = "";
+  (s.icerik||[]).forEach(i=>$("setRows").insertAdjacentHTML("beforeend", setRowHtml(i.rid, i.adet)));
+  calcSetForm();
+  $("sFormTitle").textContent = "Set Düzenle: " + s.ad;
+  $("sSaveBtn").textContent = "Güncelle"; $("sCancelBtn").style.display = "inline-flex";
+  goTabByName("setler");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function resetSForm(){
+  editSId = null;
+  ["sAd","sKod","sFiyat"].forEach(i=>$(i).value="");
+  $("setRows").innerHTML = "";
+  $("sFormTitle").textContent = "Yeni Set Oluştur";
+  $("sSaveBtn").textContent = "Seti Kaydet"; $("sCancelBtn").style.display = "none";
+  calcSetForm();
+}
+function delSet(id){
+  if(!confirm("Bu seti silmek istediğinize emin misiniz?")) return;
+  S.setler = S.setler.filter(x=>x.id!==id);
+  persist(); renderAll(); toast("Set silindi");
+}
+function setIcerikText(s){
+  return (s.icerik||[]).map(i=>{
+    const r = S.receteler.find(x=>x.id===i.rid);
+    return (r ? r.ad : "?") + " ×" + i.adet.toLocaleString("tr-TR");
+  }).join(", ");
+}
+function renderSetTable(){
+  const tb = $("sTable");
+  if(!S.setler.length){ tb.innerHTML = `<tr><td colspan="7" class="empty">Henüz set yok. Yukarıdaki formdan ilk setinizi oluşturun.</td></tr>`; return; }
+  tb.innerHTML = S.setler.map(s=>{
+    const m = setMaliyet(s), kar = (s.fiyat||0) - m;
+    return `<tr>
+      <td><b>${esc(s.ad)}</b>${s.kod? `<br><span class="badge">${esc(s.kod)}</span>`:""}</td>
+      <td style="font-size:.78rem;color:var(--muted);max-width:260px">${esc(setIcerikText(s))}</td>
+      <td class="num">${fmt(m)}</td>
+      <td class="num"><b>${fmt(s.fiyat||0)}</b></td>
+      <td class="num" style="font-weight:700;color:${kar>=0?'var(--ok)':'var(--bad)'}">${fmt(kar)}</td>
+      <td class="num">${s.fiyat>0? pct(kar/s.fiyat*100):"—"}</td>
+      <td><div class="rowbtns">
+        <button class="btn btn-orange btn-sm" onclick="printSetTeklif('${s.id}')">Teklif PDF</button>
+        <button class="btn btn-ghost btn-sm" onclick="editSet('${s.id}')">Düzenle</button>
+        <button class="btn btn-danger btn-sm" onclick="delSet('${s.id}')">Sil</button>
+      </div></td>
+    </tr>`;
+  }).join("");
+}
+
+/* =============================================================
+   STOK & SATIŞ
+============================================================= */
+let STOK_F = "ay";
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function inPeriod(iso, f){
+  if(f === "tum") return true;
+  const d = new Date(iso + "T12:00:00");
+  const n = new Date();
+  if(f === "gun") return d.toDateString() === n.toDateString();
+  if(f === "hafta"){
+    const s = new Date(n); const day = (n.getDay()+6)%7;   // Pazartesi başlangıç
+    s.setDate(n.getDate()-day); s.setHours(0,0,0,0);
+    const e = new Date(s); e.setDate(s.getDate()+7);
+    return d >= s && d < e;
+  }
+  if(f === "ay") return d.getFullYear()===n.getFullYear() && d.getMonth()===n.getMonth();
+  if(f === "yil") return d.getFullYear()===n.getFullYear();
+  return true;
+}
+function setStokF(f, btn){
+  STOK_F = f;
+  document.querySelectorAll("#stokChips .fchip").forEach(c=>c.classList.remove("active"));
+  btn.classList.add("active");
+  renderStok();
+}
+function onMvTip(){
+  const satis = $("mvTip").value === "satis";
+  $("mvFiyat").disabled = !satis;
+  if(!satis) $("mvFiyat").value = "";
+}
+function stokOf(rid){
+  let giren = 0, satilan = 0;
+  S.hareketler.forEach(h=>{
+    if(h.rid !== rid) return;
+    if(h.tip === "giris") giren += h.adet;
+    else satilan += h.adet;
+  });
+  return {giren, satilan, kalan: giren - satilan};
+}
+function addHareket(){
+  const rid = $("mvRecete").value;
+  if(!rid){ toast("Ürün seçin"); return; }
+  const tip = $("mvTip").value;
+  const adet = num("mvAdet");
+  if(adet <= 0){ toast("Adet 0'dan büyük olmalı"); return; }
+  const fiyat = tip === "satis" ? num("mvFiyat") : 0;
+  const tarih = $("mvTarih").value || todayStr();
+  if(tip === "satis"){
+    const st = stokOf(rid);
+    if(st.kalan < adet && !confirm(`Dikkat: kayıtlı stok ${st.kalan.toLocaleString("tr-TR")} adet, ${adet.toLocaleString("tr-TR")} adet satış giriyorsunuz. Yine de kaydedilsin mi?`)) return;
+  }
+  S.hareketler.unshift({id:uid(), tarih, rid, tip, adet, fiyat, not:$("mvNot").value.trim()});
+  $("mvAdet").value = ""; $("mvFiyat").value = ""; $("mvNot").value = "";
+  persist(); renderStok(); renderPanel();
+  toast(tip === "satis" ? "Satış kaydedildi" : "Stok girişi kaydedildi");
+}
+function delHareket(id){
+  if(!confirm("Bu hareket kaydını silmek istediğinize emin misiniz?")) return;
+  S.hareketler = S.hareketler.filter(x=>x.id!==id);
+  persist(); renderStok(); renderPanel(); toast("Kayıt silindi");
+}
+function fillMvSelect(){
+  const cur = $("mvRecete").value;
+  $("mvRecete").innerHTML = `<option value="">— Ürün seç —</option>` +
+    S.receteler.map(r=>`<option value="${r.id}">${esc(r.ad)}</option>`).join("");
+  if(cur && S.receteler.some(r=>r.id===cur)) $("mvRecete").value = cur;
+}
+function toplamStokDegeri(){
+  return S.receteler.reduce((t,r)=>{
+    const k = stokOf(r.id).kalan;
+    return t + (k > 0 ? k * recipeTotal(r) : 0);
+  },0);
+}
+function renderStok(){
+  fillMvSelect();
+  if(!$("mvTarih").value) $("mvTarih").value = todayStr();
+  // Dönem satışları
+  const satislar = S.hareketler.filter(h=>h.tip==="satis" && inPeriod(h.tarih, STOK_F));
+  const sAdet = satislar.reduce((t,h)=>t+h.adet,0);
+  const sCiro = satislar.reduce((t,h)=>t+h.adet*h.fiyat,0);
+  const fLabel = {gun:"Bugün",hafta:"Bu Hafta",ay:"Bu Ay",yil:"Bu Yıl",tum:"Tüm Zamanlar"}[STOK_F];
+  const toplamKalan = S.receteler.reduce((t,r)=>t+Math.max(0,stokOf(r.id).kalan),0);
+  $("stokStats").innerHTML = `
+    <div class="stat"><div class="sl">Toplam Stok (adet)</div><div class="sv">${toplamKalan.toLocaleString("tr-TR")}</div></div>
+    <div class="stat"><div class="sl">Stok Değeri (maliyet)</div><div class="sv">${fmt(toplamStokDegeri())}</div></div>
+    <div class="stat"><div class="sl">${fLabel} Satış (adet)</div><div class="sv">${sAdet.toLocaleString("tr-TR")}</div></div>
+    <div class="stat"><div class="sl">${fLabel} Ciro</div><div class="sv" style="color:var(--ok)">${fmt(sCiro)}</div></div>`;
+  // Stok tablosu
+  const st = $("stokTable");
+  if(!S.receteler.length){
+    st.innerHTML = `<tr><td colspan="6" class="empty">Önce Reçeteler sekmesinden ürün oluşturun.</td></tr>`;
+  }else{
+    let tg=0, ts=0, tk=0, td=0;
+    st.innerHTML = S.receteler.map(r=>{
+      const s = stokOf(r.id), m = recipeTotal(r), deger = Math.max(0,s.kalan)*m;
+      tg+=s.giren; ts+=s.satilan; tk+=s.kalan; td+=deger;
+      return `<tr>
+        <td><b>${esc(r.ad)}</b></td>
+        <td class="num">${s.giren.toLocaleString("tr-TR")}</td>
+        <td class="num">${s.satilan.toLocaleString("tr-TR")}</td>
+        <td class="num" style="font-weight:700;color:${s.kalan<0?'var(--bad)':s.kalan===0?'var(--muted)':'var(--ink)'}">${s.kalan.toLocaleString("tr-TR")}</td>
+        <td class="num">${fmt(m)}</td>
+        <td class="num"><b>${fmt(deger)}</b></td>
+      </tr>`;
+    }).join("") + `<tr style="background:var(--soft)">
+      <td><b>TOPLAM</b></td>
+      <td class="num"><b>${tg.toLocaleString("tr-TR")}</b></td>
+      <td class="num"><b>${ts.toLocaleString("tr-TR")}</b></td>
+      <td class="num"><b>${tk.toLocaleString("tr-TR")}</b></td>
+      <td></td>
+      <td class="num"><b>${fmt(td)}</b></td>
+    </tr>`;
+  }
+  // Hareket tablosu (filtreli)
+  const mv = $("mvTable");
+  const list = S.hareketler
+    .filter(h=>inPeriod(h.tarih, STOK_F))
+    .slice()
+    .sort((a,b)=> b.tarih.localeCompare(a.tarih));
+  if(!list.length){
+    mv.innerHTML = `<tr><td colspan="8" class="empty">Seçili dönemde hareket yok.</td></tr>`;
+  }else{
+    mv.innerHTML = list.map(h=>{
+      const r = S.receteler.find(x=>x.id===h.rid);
+      const d = new Date(h.tarih+"T12:00:00").toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric"});
+      return `<tr>
+        <td style="white-space:nowrap;font-size:.8rem">${d}</td>
+        <td><span class="badge ${h.tip}">${h.tip==="giris"?"Giriş":"Satış"}</span></td>
+        <td><b>${r? esc(r.ad):"(silinmiş ürün)"}</b></td>
+        <td class="num">${h.adet.toLocaleString("tr-TR")}</td>
+        <td class="num">${h.tip==="satis"? fmt(h.fiyat):"—"}</td>
+        <td class="num">${h.tip==="satis"? "<b>"+fmt(h.adet*h.fiyat)+"</b>":"—"}</td>
+        <td style="font-size:.75rem;color:var(--muted)">${esc(h.not||"")}</td>
+        <td><div class="rowbtns"><button class="btn btn-danger btn-sm" onclick="delHareket('${h.id}')">Sil</button></div></td>
+      </tr>`;
+    }).join("");
+  }
+}
+
+/* =============================================================
+   RAPORLAR & PDF (yazdırma tabanlı — "PDF olarak kaydet")
+============================================================= */
+function updFirma(field, val){
+  S.firma[field] = val.trim();
+  persist();
+}
+function removeLogo(){
+  S.firma.logo = "";
+  persist(); renderRapor(); toast("Logo kaldırıldı");
+}
+function renderRapor(){
+  const f = S.firma;
+  if(document.activeElement !== $("fAd")) $("fAd").value = f.ad;
+  if(document.activeElement !== $("fTel")) $("fTel").value = f.tel;
+  if(document.activeElement !== $("fEmail")) $("fEmail").value = f.email;
+  $("fLogoPrev").innerHTML = f.logo
+    ? `<img class="logoPrev" src="${f.logo}" alt="logo"> <button class="btn btn-danger btn-sm" onclick="removeLogo()" style="vertical-align:top;margin-left:8px">Kaldır</button>`
+    : `<span style="font-size:.78rem;color:var(--muted)">Henüz logo yüklenmedi</span>`;
+  // Teklif — ürün listesi
+  $("tkUrunList").innerHTML = S.receteler.length ? S.receteler.map(r=>`
+    <tr>
+      <td><input type="checkbox" class="tkChk" data-id="${r.id}" ${r.satisFiyat>0?"checked":""} style="width:18px;height:18px"></td>
+      <td><b>${esc(r.ad)}</b>${r.kod? ` <span class="badge">${esc(r.kod)}</span>`:""}</td>
+      <td class="num"><input type="number" step="any" min="0" value="${r.satisFiyat||""}" placeholder="0" style="width:110px;text-align:right" onchange="updRecipePrice('${r.id}',this.value)"></td>
+    </tr>`).join("") : `<tr><td colspan="3" class="empty">Henüz ürün yok.</td></tr>`;
+  // Teklif — set listesi
+  $("tkSetList").innerHTML = S.setler.length ? S.setler.map(s=>`
+    <tr>
+      <td><input type="checkbox" class="tkSetChk" data-id="${s.id}" ${s.fiyat>0?"checked":""} style="width:18px;height:18px"></td>
+      <td><b>${esc(s.ad)}</b><br><span style="font-size:.72rem;color:var(--muted)">${esc(setIcerikText(s))}</span></td>
+      <td class="num"><b>${fmt(s.fiyat||0)}</b></td>
+    </tr>`).join("") : `<tr><td colspan="3" class="empty">Henüz set yok. Setler sekmesinden oluşturabilirsiniz.</td></tr>`;
+}
+function updRecipePrice(id, val){
+  const r = S.receteler.find(x=>x.id===id); if(!r) return;
+  const v = parseFloat(val);
+  r.satisFiyat = isFinite(v) ? v : 0;
+  persist();
+}
+function docHeader(title){
+  const f = S.firma;
+  const d = new Date().toLocaleDateString("tr-TR",{day:"2-digit",month:"long",year:"numeric"});
+  return `<div class="p-head">
+    <div style="display:flex;align-items:center;gap:14px">
+      ${f.logo? `<img class="p-logo" src="${f.logo}">`:""}
+      <div><div class="p-firm">${esc(f.ad)}</div><div class="p-sub">Oto Bakım Ürünleri</div></div>
+    </div>
+    <div class="p-meta"><div class="p-title">${title}</div><div>Tarih: ${d}</div></div>
+  </div>`;
+}
+function docFooter(){
+  const f = S.firma;
+  return `<div class="p-foot"><span>${esc(f.ad)}</span><span>${esc(f.tel)} · ${esc(f.email)}</span></div>`;
+}
+function printHtml(inner){
+  $("printArea").innerHTML = `<div class="p-doc">${inner}</div>`;
+  setTimeout(()=>window.print(), 60);   // logonun render olması için kısa bekleme
+}
+function printEnvanter(tip){
+  const conf = {
+    hammadde: {t:"Hammadde Envanter Raporu", f:isHam},
+    ambalaj:  {t:"Şişe / Kapak / Ambalaj Envanter Raporu", f:h=>h.tip==="ambalaj"},
+    etiket:   {t:"Etiket Envanter Raporu", f:h=>h.tip==="etiket"}
+  }[tip];
+  const items = S.hammaddeler.filter(conf.f);
+  if(!items.length){ toast("Bu listede henüz kalem yok"); return; }
+  let toplam = 0;
+  const rows = items.map((h,i)=>{
+    toplam += h.fiyat;
+    return `<tr>
+      <td class="p-num">${i+1}</td>
+      <td>${esc(h.ad)}</td>
+      <td>${esc(h.birim)}</td>
+      <td class="p-num">${h.miktar.toLocaleString("tr-TR")} ${esc(h.birim)}</td>
+      <td class="p-num">${fmt(h.fiyat)}</td>
+      <td class="p-num">${fmt(birimMaliyet(h))} / ${esc(h.birim)}</td>
+    </tr>`;
+  }).join("");
+  printHtml(docHeader(conf.t) + `
+    <table class="p-tbl">
+      <thead><tr><th style="width:30px">#</th><th>Kalem</th><th>Birim</th><th class="p-num">Alınan Miktar</th><th class="p-num">Alış Fiyatı</th><th class="p-num">Birim Maliyet</th></tr></thead>
+      <tbody>${rows}
+        <tr class="p-tot"><td colspan="4">TOPLAM ALIŞ DEĞERİ (${items.length} kalem)</td><td class="p-num">${fmt(toplam)}</td><td></td></tr>
+      </tbody>
+    </table>` + docFooter());
+}
+function printTeklif(){
+  const urunler = [];
+  document.querySelectorAll("#tkUrunList .tkChk:checked").forEach(c=>{
+    const r = S.receteler.find(x=>x.id===c.dataset.id);
+    if(r) urunler.push(r);
+  });
+  const setler = [];
+  document.querySelectorAll("#tkSetList .tkSetChk:checked").forEach(c=>{
+    const s = S.setler.find(x=>x.id===c.dataset.id);
+    if(s) setler.push(s);
+  });
+  if(!urunler.length && !setler.length){ toast("Teklife en az bir ürün veya set işaretleyin"); return; }
+  const musteri = $("tkMusteri").value.trim();
+  const not = $("tkNot").value.trim();
+  let rows = "", i = 0;
+  urunler.forEach(r=>{
+    i++;
+    rows += `<tr><td class="p-num">${i}</td><td><b>${esc(r.ad)}</b>${r.kod? ` <span class="p-sub">(${esc(r.kod)})</span>`:""}</td><td></td><td class="p-num"><b>${fmt(r.satisFiyat||0)}</b></td></tr>`;
+  });
+  setler.forEach(s=>{
+    i++;
+    rows += `<tr><td class="p-num">${i}</td><td><b>${esc(s.ad)}</b>${s.kod? ` <span class="p-sub">(${esc(s.kod)})</span>`:""}</td><td class="p-sub">İçerik: ${esc(setIcerikText(s))}</td><td class="p-num"><b>${fmt(s.fiyat||0)}</b></td></tr>`;
+  });
+  printHtml(docHeader("Fiyat Teklif Formu") + `
+    ${musteri? `<div style="font-size:13px;margin-bottom:8px"><b>Sayın ${esc(musteri)},</b></div>`:""}
+    <div style="font-size:11.5px;margin-bottom:6px">Talebiniz üzerine hazırlanan ürün fiyat teklifimiz aşağıda bilgilerinize sunulmuştur.</div>
+    <table class="p-tbl">
+      <thead><tr><th style="width:30px">#</th><th>Ürün / Set</th><th>Açıklama</th><th class="p-num" style="width:110px">Birim Fiyat</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    ${not? `<div class="p-note">${esc(not)}</div>`:""}
+    <div class="p-note" style="margin-top:24px">Saygılarımızla,<br><b>${esc(S.firma.ad)}</b></div>
+  ` + docFooter());
+}
+function printSetTeklif(id){
+  const s = S.setler.find(x=>x.id===id); if(!s) return;
+  const rows = (s.icerik||[]).map((i,ix)=>{
+    const r = S.receteler.find(x=>x.id===i.rid);
+    return `<tr><td class="p-num">${ix+1}</td><td>${r? esc(r.ad):"?"}</td><td class="p-num">${i.adet.toLocaleString("tr-TR")} adet</td></tr>`;
+  }).join("");
+  printHtml(docHeader("Set Fiyat Teklifi") + `
+    <div style="font-size:15px;font-weight:800;margin:4px 0 10px">${esc(s.ad)}${s.kod? ` <span class="p-sub">(${esc(s.kod)})</span>`:""}</div>
+    <table class="p-tbl">
+      <thead><tr><th style="width:30px">#</th><th>Set İçeriği</th><th class="p-num" style="width:110px">Miktar</th></tr></thead>
+      <tbody>${rows}
+        <tr class="p-tot"><td colspan="2">SET SATIŞ FİYATI</td><td class="p-num">${fmt(s.fiyat||0)}</td></tr>
+      </tbody>
+    </table>
+    <div class="p-note">${esc($("tkNot") ? $("tkNot").value.trim() : "")}</div>
+    <div class="p-note" style="margin-top:24px">Saygılarımızla,<br><b>${esc(S.firma.ad)}</b></div>
+  ` + docFooter());
+}
+
 /* ---------- Pazaryeri tanımları ---------- */
 function addMarketplace(){
   const ad = $("mpAd").value.trim();
@@ -1301,13 +1898,26 @@ function fillPazarSelect(){
 }
 function fillReceteSelect(){
   const cur = $("pRecete").value;
-  $("pRecete").innerHTML = `<option value="">— Manuel maliyet gir —</option>` +
-    S.receteler.map(r=>`<option value="${r.id}">${esc(r.ad)}</option>`).join("");
-  if(cur && S.receteler.some(r=>r.id===cur)) $("pRecete").value = cur;
+  let html = `<option value="">— Manuel maliyet gir —</option>`;
+  if(S.receteler.length) html += `<optgroup label="Ürünler">` +
+    S.receteler.map(r=>`<option value="${r.id}">${esc(r.ad)}</option>`).join("") + `</optgroup>`;
+  if(S.setler.length) html += `<optgroup label="Setler">` +
+    S.setler.map(s=>`<option value="set:${s.id}">${esc(s.ad)}</option>`).join("") + `</optgroup>`;
+  $("pRecete").innerHTML = html;
+  if(cur){
+    const ok = cur.startsWith("set:") ? S.setler.some(s=>"set:"+s.id===cur) : S.receteler.some(r=>r.id===cur);
+    if(ok) $("pRecete").value = cur;
+  }
 }
 function onPRecete(){
-  const r = S.receteler.find(x=>x.id===$("pRecete").value);
-  if(r){ $("pMaliyet").value = recipeTotal(r).toFixed(2); }
+  const v = $("pRecete").value;
+  if(v.startsWith("set:")){
+    const s = S.setler.find(x=>x.id===v.slice(4));
+    if(s) $("pMaliyet").value = setMaliyet(s).toFixed(2);
+  }else{
+    const r = S.receteler.find(x=>x.id===v);
+    if(r) $("pMaliyet").value = recipeTotal(r).toFixed(2);
+  }
   calcSale();
 }
 function onPPazar(){
@@ -1500,7 +2110,7 @@ function goTab(btn){
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
   $("page-"+page).classList.add("active");
   if(page==="recete" && !document.querySelector("#ingRows .ingrow") && !editRId
-     && S.hammaddeler.some(h=>(h.tip||"hammadde")==="hammadde")) addRow("hammadde");
+     && S.hammaddeler.some(isHam)) addRow("hammadde");
   renderAll();
 }
 function goTabByName(name){
@@ -1512,12 +2122,39 @@ function renderAll(){
   renderRTable(); renderMpTable();
   fillPazarSelect(); fillReceteSelect();
   renderSalesTable(); renderPanel(); renderAccount();
+  renderSetTable(); renderStok(); renderRapor();
   calcRecipeForm();
+}
+
+/* ---------- Logo yükleme ---------- */
+function handleLogoUpload(e){
+  const file = e.target.files[0]; if(!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      // Buluta küçük gitmesi için yeniden boyutlandır (maks 400×160)
+      const sc = Math.min(1, 400/img.width, 160/img.height);
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      let data = c.toDataURL("image/png");
+      if(data.length > 300000) data = c.toDataURL("image/jpeg", .85);
+      S.firma.logo = data;
+      persist(); renderRapor();
+      toast("Logo yüklendi — PDF başlıklarında kullanılacak");
+      e.target.value = "";
+    };
+    img.onerror = () => toast("Görsel okunamadı — PNG veya JPG deneyin");
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(file);
 }
 
 /* ---------- Başlat ---------- */
 renderAll();
 onPPazar();
+$("fLogo").addEventListener("change", handleLogoUpload);
 $("loginPass").addEventListener("keydown", e => { if(e.key === "Enter") doLogin(); });
 $("loginEmail").addEventListener("keydown", e => { if(e.key === "Enter") $("loginPass").focus(); });
 (async function initAuth(){
