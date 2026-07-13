@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Enacore — Üretim Maliyet & Pazaryeri Kârlılık Sistemi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF1F4;
+  --panel:#FFFFFF;
+  --ink:#0F1C26;
+  --muted:#5C6B77;
+  --line:#D9E1E7;
+  --accent:#0E7C7B;
+  --accent-dark:#0A5958;
+  --orange:#F26A1B;
+  --ok:#1B8A5A;
+  --bad:#D64545;
+  --soft:#F4F8F8;
+  --radius:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  min-height:100vh;
+  font-variant-numeric:tabular-nums;
+}
+/* ================= HEADER ================= */
+header{
+  background:var(--ink);
+  color:#fff;
+  position:sticky;top:0;z-index:50;
+  box-shadow:0 2px 12px rgba(15,28,38,.25);
+}
+.hazard{
+  height:5px;
+  background:repeating-linear-gradient(-55deg,var(--orange) 0 14px,var(--accent) 14px 28px);
+}
+.hwrap{
+  max-width:1180px;margin:0 auto;
+  display:flex;align-items:center;gap:14px;
+  padding:12px 18px;
+}
+.logo{
+  font-family:'Saira Condensed',sans-serif;
+  font-weight:800;font-size:1.7rem;letter-spacing:.06em;
+  line-height:1;text-transform:uppercase;
+  display:flex;align-items:baseline;gap:2px;
+}
+.logo .slash{color:var(--orange);font-weight:800}
+.logo .core{color:#7FD1CF}
+.hsub{font-size:.68rem;color:#9FB2BE;letter-spacing:.14em;text-transform:uppercase;margin-top:3px}
+.hleft{flex:1;min-width:0}
+.vbadge{
+  font-family:'JetBrains Mono',monospace;font-size:.7rem;font-weight:700;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);
+  color:#B9F0EE;padding:4px 9px;border-radius:20px;white-space:nowrap;
+}
+.savedot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:6px;transition:background .3s}
+.savedot.dirty{background:var(--orange)}
+.savedot.err{background:var(--bad)}
+.hbtn{
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);
+  color:#DDE8ED;padding:5px 11px;border-radius:20px;font-size:.72rem;font-weight:600;
+  white-space:nowrap;transition:background .15s;
+}
+.hbtn:hover{background:rgba(255,255,255,.2)}
+/* ================= GİRİŞ EKRANI ================= */
+.lock{
+  position:fixed;inset:0;z-index:200;
+  background:linear-gradient(160deg,#0F1C26 0%,#12333A 60%,#0A5958 130%);
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.lock.show{display:flex}
+.lcard{
+  background:#fff;border-radius:16px;max-width:400px;width:100%;
+  overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.45);
+  animation:fadein .25s ease;
+}
+.lhead{background:var(--ink);padding:26px 26px 20px;text-align:center}
+.lhead .logo{justify-content:center;font-size:2rem}
+.lhead .hsub{margin-top:6px}
+.lbody{padding:24px 26px 28px}
+.lerr{
+  background:#FDF2F2;border:1px solid #F0C7C7;color:var(--bad);
+  border-radius:8px;padding:9px 12px;font-size:.8rem;margin-bottom:12px;display:none;
+}
+.lfoot{font-size:.72rem;color:var(--muted);line-height:1.55;margin-top:14px;text-align:center}
+/* ================= TABS ================= */
+nav{
+  background:var(--ink);
+  border-top:1px solid rgba(255,255,255,.08);
+}
+.tabs{
+  max-width:1180px;margin:0 auto;display:flex;overflow-x:auto;
+  scrollbar-width:none;padding:0 10px;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:.95rem;
+  letter-spacing:.08em;text-transform:uppercase;
+  color:#8FA2AE;background:none;border:none;cursor:pointer;
+  padding:13px 16px 11px;border-bottom:3px solid transparent;
+  white-space:nowrap;transition:color .15s;
+}
+.tab:hover{color:#fff}
+.tab.active{color:#fff;border-bottom-color:var(--orange)}
+/* ================= LAYOUT ================= */
+main{max-width:1180px;margin:0 auto;padding:20px 16px 80px}
+.page{display:none}
+.page.active{display:block;animation:fadein .2s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;margin-bottom:18px;
+}
+.card h2{
+  font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:1.15rem;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--ink);
+  display:flex;align-items:center;gap:8px;margin-bottom:14px;
+}
+.card h2::before{content:"";width:4px;height:18px;background:var(--orange);border-radius:2px}
+.card h3{
+  font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:.95rem;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--accent-dark);
+  margin:4px 0 10px;
+}
+.hint{font-size:.78rem;color:var(--muted);margin-top:-8px;margin-bottom:14px;line-height:1.5}
+/* ================= FORMS ================= */
+label{display:block;font-size:.72rem;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+input,select{
+  width:100%;padding:10px 12px;font-size:.95rem;font-family:'Inter',sans-serif;
+  border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);
+  transition:border-color .15s;
+}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(14,124,123,.12)}
+input[readonly]{background:var(--soft);color:var(--muted)}
+.frow{display:grid;gap:12px;margin-bottom:12px}
+.frow.c2{grid-template-columns:1fr 1fr}
+.frow.c3{grid-template-columns:1fr 1fr 1fr}
+.frow.c4{grid-template-columns:2fr 1fr 1fr 1fr}
+@media(max-width:640px){.frow.c3,.frow.c4{grid-template-columns:1fr 1fr}}
+button{font-family:'Inter',sans-serif;cursor:pointer}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px 18px;font-size:.88rem;font-weight:600;border-radius:8px;
+  border:1px solid transparent;transition:all .15s;
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-dark)}
+.btn-orange{background:var(--orange);color:#fff}
+.btn-orange:hover{filter:brightness(.92)}
+.btn-ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:#fff;border-color:#F0C7C7;color:var(--bad)}
+.btn-danger:hover{background:#FDF2F2}
+.btn-sm{padding:6px 10px;font-size:.78rem;border-radius:6px}
+.btn-block{width:100%}
+/* ================= TABLES ================= */
+.twrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:.87rem;background:#fff}
+th{
+  font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:.78rem;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  text-align:left;padding:10px 12px;background:var(--soft);
+  border-bottom:1px solid var(--line);white-space:nowrap;
+}
+td{padding:10px 12px;border-bottom:1px solid #EDF1F4;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#FAFCFC}
+.num{text-align:right;font-family:'JetBrains Mono',monospace;font-size:.82rem;font-weight:500;white-space:nowrap}
+th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
+.empty{padding:28px;text-align:center;color:var(--muted);font-size:.85rem}
+/* ================= BADGES / STATS ================= */
+.badge{display:inline-block;padding:2px 8px;font-size:.7rem;font-weight:600;border-radius:12px;background:var(--soft);color:var(--accent-dark);border:1px solid #CFE5E5}
+.badge.amb{background:#FFF3EA;color:#A3541B;border-color:#F0D4BC}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.stat .sl{font-size:.68rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.stat .sv{font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:1.6rem;margin-top:2px}
+/* ================= RECIPE ROWS ================= */
+.ingrow{display:grid;grid-template-columns:2fr 1fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.ingrow .icost{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--muted);white-space:nowrap;min-width:86px;text-align:right}
+.xbtn{width:32px;height:32px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--bad);font-weight:700;font-size:1rem;line-height:1}
+.xbtn:hover{background:#FDF2F2;border-color:#F0C7C7}
+.subtotal{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;font-size:.85rem;color:var(--muted)}
+.subtotal b{font-family:'JetBrains Mono',monospace;color:var(--ink)}
+.totalline{
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--ink);color:#fff;border-radius:10px;padding:12px 16px;margin-top:10px;
+}
+.totalline .tl{font-family:'Saira Condensed',sans-serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:.92rem}
+.totalline .tv{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.15rem;color:#7FD1CF}
+/* ================= RESULT PANEL ================= */
+.resline{display:flex;justify-content:space-between;padding:8px 2px;font-size:.9rem;border-bottom:1px dashed var(--line)}
+.resline:last-of-type{border-bottom:none}
+.resline .rv{font-family:'JetBrains Mono',monospace;font-weight:600}
+.resline .rv.neg{color:var(--bad)}
+.resline .rv.pos{color:var(--ok)}
+.karbox{
+  border-radius:10px;padding:14px 16px;margin-top:12px;
+  display:flex;justify-content:space-between;align-items:center;color:#fff;
+}
+.karbox.pos{background:linear-gradient(135deg,#136B47,#1B8A5A)}
+.karbox.neg{background:linear-gradient(135deg,#A83232,#D64545)}
+.karbox .kl{font-family:'Saira Condensed',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.karbox .kv{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.35rem}
+.karbox .km{font-size:.78rem;opacity:.85;margin-top:2px}
+/* stacked breakdown bar */
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin-top:14px;border:1px solid var(--line)}
+.bar div{display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:700;color:#fff;letter-spacing:.03em;white-space:nowrap;overflow:hidden;transition:width .35s ease}
+.seg-maliyet{background:#38505F}
+.seg-komisyon{background:var(--orange)}
+.seg-kesinti{background:#C9922A}
+.seg-kar{background:var(--ok)}
+.seg-zarar{background:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:.7rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+/* ================= ÜRETİM ADIMLARI ================= */
+.steprow{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.stepnum{
+  width:30px;height:30px;border-radius:50%;flex-shrink:0;
+  background:var(--ink);color:#7FD1CF;display:flex;align-items:center;justify-content:center;
+  font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:.9rem;
+}
+.mvbtn{
+  width:32px;height:32px;border-radius:6px;border:1px solid var(--line);
+  background:#fff;color:var(--accent-dark);font-weight:700;font-size:.85rem;line-height:1;
+}
+.mvbtn:hover{border-color:var(--accent);background:var(--soft)}
+.mvbtn:disabled{opacity:.3;cursor:default}
+.mstep{display:flex;gap:10px;padding:7px 2px;font-size:.86rem;border-bottom:1px dashed #EDF1F4;align-items:baseline}
+.mstep .msn{
+  font-family:'Saira Condensed',sans-serif;font-weight:800;color:var(--orange);
+  min-width:22px;text-align:right;flex-shrink:0;
+}
+@media(max-width:640px){
+  .steprow{grid-template-columns:auto 1fr auto auto auto}
+  .steprow .stepnum{width:26px;height:26px;font-size:.8rem}
+}
+/* ================= MALİYET KARTI (MODAL) ================= */
+.overlay{
+  position:fixed;inset:0;background:rgba(15,28,38,.55);z-index:90;
+  display:none;align-items:flex-start;justify-content:center;
+  padding:24px 12px;overflow-y:auto;
+}
+.overlay.show{display:flex}
+.mcard{
+  background:#fff;border-radius:14px;max-width:640px;width:100%;
+  box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;
+  animation:fadein .2s ease;
+}
+.mhead{
+  background:var(--ink);color:#fff;padding:16px 20px;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+}
+.mhead .mt{font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:1.15rem;letter-spacing:.05em;text-transform:uppercase}
+.mhead .ms{font-size:.7rem;color:#9FB2BE;margin-top:2px}
+.mclose{background:rgba(255,255,255,.12);border:none;color:#fff;width:34px;height:34px;border-radius:8px;font-size:1.1rem;flex-shrink:0}
+.mclose:hover{background:rgba(255,255,255,.22)}
+.mbody{padding:18px 20px}
+.msec{
+  font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:.82rem;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--accent-dark);
+  border-bottom:2px solid var(--soft);padding-bottom:5px;margin:16px 0 6px;
+  display:flex;justify-content:space-between;
+}
+.msec:first-child{margin-top:0}
+.mrow{display:flex;justify-content:space-between;gap:10px;padding:6px 2px;font-size:.86rem;border-bottom:1px dashed #EDF1F4}
+.mrow .md{color:var(--muted);font-size:.75rem;font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.mrow .mv{font-family:'JetBrains Mono',monospace;font-weight:600;white-space:nowrap}
+.mrow .mn{flex:1;min-width:0}
+/* ================= MISC ================= */
+.rowbtns{display:flex;gap:6px;justify-content:flex-end}
+.toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--ink);color:#fff;padding:11px 22px;border-radius:30px;
+  font-size:.85rem;font-weight:500;opacity:0;transition:all .3s;z-index:100;
+  box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.divider{height:1px;background:var(--line);margin:16px 0}
+.notice{
+  background:#FFF7EF;border:1px solid #F5D8BC;border-radius:8px;
+  padding:10px 14px;font-size:.78rem;color:#8A5A2B;line-height:1.5;margin-bottom:14px;
+}
+.infobox{
+  background:#EFF7F7;border:1px solid #CFE5E5;border-radius:8px;
+  padding:10px 14px;font-size:.78rem;color:#0A5958;line-height:1.5;margin-bottom:14px;
+}
+@media(max-width:640px){
+  .ingrow{grid-template-columns:1.6fr 1fr auto auto}
+  .ingrow .icost{min-width:64px;font-size:.68rem}
+  main{padding:14px 10px 70px}
+  .card{padding:14px}
+}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hazard"></div>
+  <div class="hwrap">
+    <div class="hleft">
+      <div class="logo">ENA<span class="core">CORE</span><span class="slash">/</span></div>
+      <div class="hsub">Oto Bakım Ürünleri · Üretim Maliyet & Pazaryeri Kârlılık Sistemi</div>
+    </div>
+    <button class="hbtn" onclick="manualSync()" title="Buluttan yenile">⟳</button>
+    <span class="vbadge"><span class="savedot" id="savedot"></span>v2.0</span>
+    <button class="hbtn" onclick="logout()" title="Oturumu kapat">Çıkış</button>
+  </div>
+  <nav>
+    <div class="tabs">
+      <button class="tab active" data-page="panel" onclick="goTab(this)">Panel</button>
+      <button class="tab" data-page="hammadde" onclick="goTab(this)">Hammadde & Ambalaj</button>
+      <button class="tab" data-page="gider" onclick="goTab(this)">Genel Giderler</button>
+      <button class="tab" data-page="recete" onclick="goTab(this)">Reçeteler</button>
+      <button class="tab" data-page="pazaryeri" onclick="goTab(this)">Pazaryeri Satışı</button>
+      <button class="tab" data-page="yedek" onclick="goTab(this)">Yedekleme</button>
+    </div>
+  </nav>
+</header>
+
+<main>
+
+<!-- ==================== PANEL ==================== -->
+<section class="page active" id="page-panel">
+  <div class="stats" id="statCards"></div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Ürün Maliyet Özeti</h2>
+      <p class="hint">Hammadde + ambalaj + işçilik + genel gider payı dahil birim üretim maliyetleri. Detay için maliyet kartını açın.</p>
+      <div class="twrap"><table>
+        <thead><tr><th>Ürün</th><th class="num">Birim Maliyet</th><th></th></tr></thead>
+        <tbody id="panelRecipes"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Kayıtlı Satış Fiyatları</h2>
+      <p class="hint">Pazaryeri sekmesinde kaydettiğiniz son hesaplamalar.</p>
+      <div class="twrap"><table>
+        <thead><tr><th>Ürün</th><th>Pazaryeri</th><th class="num">Fiyat</th><th class="num">Net Kâr</th></tr></thead>
+        <tbody id="panelSales"></tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== HAMMADDE & AMBALAJ ==================== -->
+<section class="page" id="page-hammadde">
+  <div class="card">
+    <h2 id="hFormTitle">Yeni Kalem Ekle</h2>
+    <p class="hint">Tür seçin: <b>Hammadde</b> = kimyasallar ve içerik maddeleri · <b>Ambalaj</b> = şişe, kapak, etiket, koli, spreyleme başlığı vb. Aldığınız miktarı ve fiyatı girin — birim maliyet otomatik hesaplanır.</p>
+    <div class="frow c4" style="grid-template-columns:1fr 2fr 1fr 1fr">
+      <div><label>Tür</label>
+        <select id="hTip">
+          <option value="hammadde">Hammadde</option>
+          <option value="ambalaj">Ambalaj</option>
+        </select>
+      </div>
+      <div><label>Kalem Adı</label><input id="hAd" placeholder="Örn: Sitrik Asit / 5L Bidon / Etiket"></div>
+      <div><label>Birim</label>
+        <select id="hBirim">
+          <option value="kg">kg</option><option value="gr">gr</option>
+          <option value="L">L (litre)</option><option value="ml">ml</option>
+          <option value="adet">adet</option>
+        </select>
+      </div>
+      <div><label>Alınan Miktar</label><input id="hMiktar" type="number" step="any" min="0" placeholder="25"></div>
+    </div>
+    <div class="frow c3">
+      <div><label>Alış Fiyatı (₺)</label><input id="hFiyat" type="number" step="any" min="0" placeholder="850"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="saveHammadde()" id="hSaveBtn">+ Kalem Ekle</button>
+      <button class="btn btn-ghost" onclick="resetHForm()" id="hCancelBtn" style="display:none">Vazgeç</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Hammaddeler</h2>
+    <div class="twrap"><table>
+      <thead><tr>
+        <th>Kalem</th><th>Birim</th><th class="num">Alınan Miktar</th>
+        <th class="num">Alış Fiyatı</th><th class="num">Birim Maliyet</th><th></th>
+      </tr></thead>
+      <tbody id="hTable"></tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>Ambalaj Kalemleri</h2>
+    <p class="hint">Şişe, kapak, etiket, koli, tetikli başlık gibi ambalaj/paketleme kalemleri.</p>
+    <div class="twrap"><table>
+      <thead><tr>
+        <th>Kalem</th><th>Birim</th><th class="num">Alınan Miktar</th>
+        <th class="num">Alış Fiyatı</th><th class="num">Birim Maliyet</th><th></th>
+      </tr></thead>
+      <tbody id="aTable"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ==================== GENEL GİDERLER ==================== -->
+<section class="page" id="page-gider">
+  <div class="grid2">
+    <div class="card">
+      <h2>Aylık Genel Gider Kalemleri</h2>
+      <p class="hint">Kira, elektrik, su, doğalgaz, personel, internet, muhasebe gibi sabit giderlerinizi kalem kalem girin.</p>
+      <div class="frow c2" style="grid-template-columns:2fr 1fr">
+        <div><label>Gider Kalemi</label><input id="gAd" placeholder="Örn: Kira, Elektrik, Personel"></div>
+        <div><label>Aylık Tutar (₺)</label><input id="gTutar" type="number" step="any" min="0" placeholder="15000"></div>
+      </div>
+      <button class="btn btn-primary" onclick="addGider()">+ Gider Ekle</button>
+      <div class="divider"></div>
+      <div class="twrap"><table>
+        <thead><tr><th>Kalem</th><th class="num">Aylık Tutar</th><th></th></tr></thead>
+        <tbody id="gTable"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Birim Başına Genel Gider</h2>
+      <p class="hint">Aylık toplam gider, aylık ortalama üretim adedine bölünerek her ürünün maliyetine <b>otomatik</b> eklenir.</p>
+      <div class="frow c2">
+        <div><label>Aylık Ortalama Üretim (adet)</label><input id="gUretim" type="number" step="any" min="0" placeholder="1000" onchange="setUretim(this.value)"></div>
+      </div>
+      <div class="subtotal"><span>Aylık Toplam Genel Gider</span><b id="gToplam">₺0,00</b></div>
+      <div class="subtotal"><span>Aylık Üretim Adedi</span><b id="gAdet">0</b></div>
+      <div class="totalline"><span class="tl">Birim Başına Genel Gider</span><span class="tv" id="gBirim">₺0,00</span></div>
+      <div class="infobox" style="margin-top:14px">ℹ️ Bu tutar tüm reçetelerin birim maliyetine otomatik yansır. Üretim adedini gerçekçi girmeniz maliyet doğruluğu için önemlidir.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== REÇETELER ==================== -->
+<section class="page" id="page-recete">
+  <div class="card">
+    <h2 id="rFormTitle">Yeni Reçete Oluştur</h2>
+    <p class="hint">Bir birim ürün (örn. 1 adet 5L Jant Temizleyici) için kullanılan hammadde ve ambalaj miktarlarını girin. Miktar, kalemin birimi cinsindendir.</p>
+    <div class="frow c2">
+      <div><label>Ürün Adı</label><input id="rAd" placeholder="Örn: Enacore Jant Temizleyici 5L"></div>
+      <div><label>Ürün Kodu / Barkod (opsiyonel)</label><input id="rKod" placeholder="ENC-JT-5000"></div>
+    </div>
+    <div class="divider"></div>
+    <h3>1 · Hammadde İçeriği</h3>
+    <div id="ingRows"></div>
+    <button class="btn btn-ghost btn-sm" onclick="addRow('hammadde')">+ Hammadde Satırı</button>
+    <div class="divider"></div>
+    <h3>2 · Ambalaj (şişe, etiket, koli…)</h3>
+    <div id="ambRows"></div>
+    <button class="btn btn-ghost btn-sm" onclick="addRow('ambalaj')">+ Ambalaj Satırı</button>
+    <div class="divider"></div>
+    <h3>3 · İşçilik & Genel Gider</h3>
+    <div class="frow c2">
+      <div><label>İşçilik Gideri (₺ / birim)</label><input id="rIscilik" type="number" step="any" min="0" placeholder="0" oninput="calcRecipeForm()"></div>
+      <div><label>Genel Gider Payı (otomatik)</label><input id="rGenelView" readonly value="₺0,00"></div>
+    </div>
+    <div class="divider"></div>
+    <h3>4 · Üretim Adımları (Yapılış Talimatı)</h3>
+    <p class="hint" style="margin-top:0">Ürünün nasıl üretildiğini adım adım yazın. Örn: "IBC'ye 800 L su doldur" → "Sitrik asidi yavaşça dök ve 15 dk karıştır". Ok tuşlarıyla sıralamayı değiştirebilirsiniz. Adımlar Maliyet Kartı'nda üretim talimatı olarak görünür.</p>
+    <div id="stepRows"></div>
+    <button class="btn btn-ghost btn-sm" onclick="addStepRow()">+ Adım Ekle</button>
+    <div class="divider"></div>
+    <div class="subtotal"><span>Hammadde Toplamı</span><b id="rSubIng">₺0,00</b></div>
+    <div class="subtotal"><span>Ambalaj Toplamı</span><b id="rSubAmb">₺0,00</b></div>
+    <div class="subtotal"><span>İşçilik</span><b id="rSubIsc">₺0,00</b></div>
+    <div class="subtotal"><span>Genel Gider Payı</span><b id="rSubGen">₺0,00</b></div>
+    <div class="totalline"><span class="tl">Birim Üretim Maliyeti</span><span class="tv" id="rTotal">₺0,00</span></div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="saveRecipe()" id="rSaveBtn">Reçeteyi Kaydet</button>
+      <button class="btn btn-ghost" onclick="resetRForm()" id="rCancelBtn" style="display:none">Vazgeç</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Kayıtlı Reçeteler</h2>
+    <div class="twrap"><table>
+      <thead><tr><th>Ürün</th><th>Kod</th><th class="num">Hammadde</th><th class="num">Ambalaj</th><th class="num">İşçilik</th><th class="num">Genel Gider</th><th class="num">Birim Maliyet</th><th></th></tr></thead>
+      <tbody id="rTable"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ==================== PAZARYERİ ==================== -->
+<section class="page" id="page-pazaryeri">
+  <div class="grid2">
+    <div class="card">
+      <h2>Kârlılık Hesaplayıcı</h2>
+      <div class="frow c2">
+        <div><label>Ürün (Reçete)</label>
+          <select id="pRecete" onchange="onPRecete()"><option value="">— Manuel maliyet gir —</option></select>
+        </div>
+        <div><label>Birim Maliyet (₺)</label><input id="pMaliyet" type="number" step="any" min="0" placeholder="0" oninput="calcSale()"></div>
+      </div>
+      <div class="frow c2">
+        <div><label>Pazaryeri</label>
+          <select id="pPazar" onchange="onPPazar()"></select>
+        </div>
+        <div><label>Komisyon Oranı (%)</label><input id="pKomisyon" type="number" step="any" min="0" oninput="calcSale()"></div>
+      </div>
+      <div class="frow c3">
+        <div><label>Kargo Gideri (₺)</label><input id="pKargo" type="number" step="any" min="0" oninput="calcSale()"></div>
+        <div><label>Hizmet / İşlem Bedeli (₺)</label><input id="pIslem" type="number" step="any" min="0" oninput="calcSale()"></div>
+        <div><label>Diğer Gider — reklam vb. (₺)</label><input id="pEkstra" type="number" step="any" min="0" oninput="calcSale()"></div>
+      </div>
+      <div class="frow c2">
+        <div><label>Satış Fiyatı — KDV dahil (₺)</label><input id="pFiyat" type="number" step="any" min="0" placeholder="0" oninput="calcSale()"></div>
+        <div><label>KDV Oranı (%)</label><input id="pKdv" type="number" step="any" min="0" value="20" oninput="calcSale()"></div>
+      </div>
+      <div class="divider"></div>
+      <div class="frow c2" style="align-items:end">
+        <div><label>Hedef Kâr Marjı ile Fiyat Öner (%)</label><input id="pHedef" type="number" step="any" min="0" max="90" placeholder="Örn: 25"></div>
+        <div><button class="btn btn-orange btn-block" onclick="suggestPrice()">Fiyat Öner →</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Sonuç</h2>
+      <div id="saleResult"><p class="empty">Maliyet ve satış fiyatı girildiğinde sonuç burada görünür.</p></div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="saveSale()">Hesaplamayı Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Pazaryeri Tanımları</h2>
+    <div class="notice">⚠️ Komisyon oranları kategoriye ve döneme göre değişir. Aşağıdaki değerler başlangıç şablonudur — kendi kategorinizin (oto bakım/otomotiv) güncel oranlarını pazaryeri panelinizden kontrol edip düzenleyin. Değerler tabloda doğrudan düzenlenebilir.</div>
+    <div class="twrap"><table>
+      <thead><tr><th>Pazaryeri</th><th class="num">Komisyon %</th><th class="num">İşlem Bedeli ₺</th><th class="num">Varsayılan Kargo ₺</th><th></th></tr></thead>
+      <tbody id="mpTable"></tbody>
+    </table></div>
+    <div class="frow c4" style="margin-top:14px">
+      <div><label>Yeni Pazaryeri</label><input id="mpAd" placeholder="Örn: Kendi Sitemiz"></div>
+      <div><label>Komisyon %</label><input id="mpKom" type="number" step="any" min="0" placeholder="0"></div>
+      <div><label>İşlem Bedeli ₺</label><input id="mpIslem" type="number" step="any" min="0" placeholder="0"></div>
+      <div><label>Kargo ₺</label><input id="mpKargo" type="number" step="any" min="0" placeholder="0"></div>
+    </div>
+    <button class="btn btn-ghost" onclick="addMarketplace()">+ Pazaryeri Ekle</button>
+  </div>
+
+  <div class="card">
+    <h2>Kayıtlı Fiyat Listesi</h2>
+    <p class="hint">Kaydettiğiniz hesaplamalar — ürün bazında pazaryeri fiyat karşılaştırması.</p>
+    <div class="twrap"><table>
+      <thead><tr><th>Tarih</th><th>Ürün</th><th>Pazaryeri</th><th class="num">Satış Fiyatı</th><th class="num">Kesintiler</th><th class="num">Maliyet</th><th class="num">Net Kâr</th><th class="num">Marj</th><th></th></tr></thead>
+      <tbody id="salesTable"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ==================== YEDEKLEME ==================== -->
+<section class="page" id="page-yedek">
+  <div class="card">
+    <h2>Hesap & Senkronizasyon</h2>
+    <div class="frow c3" style="align-items:center">
+      <div><label>Oturum</label><div style="font-size:.9rem;font-weight:600" id="accEmail">—</div></div>
+      <div><label>Son Senkron</label><div style="font-size:.9rem" id="accSync">—</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="manualSync()">⟳ Buluttan Yenile</button>
+        <button class="btn btn-danger btn-sm" onclick="logout()">Oturumu Kapat</button>
+      </div>
+    </div>
+    <div class="infobox" style="margin:12px 0 0">ℹ️ Verileriniz her değişiklikte otomatik olarak buluta gönderilir ve tüm cihazlarınızda aynı hesapla erişilebilir. İki cihazda aynı anda çalışıyorsanız, diğer cihazdaki son değişiklikleri görmek için "Buluttan Yenile"ye basın.</div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h2>Verileri Dışa Aktar</h2>
+      <p class="hint">Tüm hammadde, ambalaj, gider, reçete, pazaryeri ve fiyat verilerinizi tek bir JSON dosyası olarak indirin veya paylaşın. Düzenli yedek almanızı öneririz.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="exportData(false)">⬇ JSON İndir</button>
+        <button class="btn btn-ghost" onclick="exportData(true)">📤 Paylaş (iOS/Android)</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Verileri İçe Aktar</h2>
+      <p class="hint">Daha önce aldığınız yedek dosyasını seçin. Mevcut verilerin <b>üzerine yazılır</b>.</p>
+      <input type="file" id="importFile" accept=".json,application/json" style="padding:8px">
+      <div style="margin-top:10px"><button class="btn btn-orange" onclick="importData()">Yedeği Yükle</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Sıfırlama</h2>
+    <p class="hint">Tüm verileri kalıcı olarak siler. Öncesinde mutlaka yedek alın.</p>
+    <button class="btn btn-danger" onclick="wipeData()">Tüm Verileri Sil</button>
+  </div>
+</section>
+
+</main>
+
+<!-- Maliyet Kartı Modal -->
+<div class="overlay" id="mkOverlay" onclick="if(event.target===this)closeMk()">
+  <div class="mcard">
+    <div class="mhead">
+      <div>
+        <div class="mt" id="mkTitle">Maliyet Kartı</div>
+        <div class="ms" id="mkSub"></div>
+      </div>
+      <button class="mclose" onclick="closeMk()">✕</button>
+    </div>
+    <div class="mbody" id="mkBody"></div>
+  </div>
+</div>
+
+<!-- Giriş Ekranı -->
+<div class="lock" id="lockScreen">
+  <div class="lcard">
+    <div class="hazard"></div>
+    <div class="lhead">
+      <div class="logo">ENA<span class="core">CORE</span><span class="slash">/</span></div>
+      <div class="hsub">Üretim Maliyet & Pazaryeri Sistemi</div>
+    </div>
+    <div class="lbody">
+      <div id="loginForm">
+        <div class="lerr" id="loginErr"></div>
+        <div style="margin-bottom:12px"><label>E-posta</label><input id="loginEmail" type="email" autocomplete="username" placeholder="ornek@carenagroup.com"></div>
+        <div style="margin-bottom:16px"><label>Şifre</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+        <button class="btn btn-primary btn-block" id="loginBtn" onclick="doLogin()">Giriş Yap</button>
+        <p class="lfoot">Yalnızca yetkili kullanıcılar giriş yapabilir.<br>Hesaplar Firebase konsolundan tanımlanır.</p>
+      </div>
+      <div id="setupBox" style="display:none">
+        <p style="font-size:.85rem;line-height:1.6;margin-bottom:12px"><b>Kurulum gerekli:</b> Bu dosyanın <code>&lt;script&gt;</code> bölümünün en üstündeki <b>FB</b> ayarına Firebase <b>Web API Key</b> ve <b>Database URL</b> bilgilerinizi yapıştırın, dosyayı kaydedip tekrar yükleyin.</p>
+        <p style="font-size:.78rem;color:var(--muted);line-height:1.6">Finans uygulamanızla aynı Firebase projesini kullanabilirsiniz — Enacore verileri veritabanında ayrı bir <code>/enacore</code> düğümünde tutulur, mevcut verilerinize karışmaz.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =============================================================
+   ENACORE v1.1 — Üretim Maliyet & Pazaryeri Kârlılık Sistemi
+   Yenilikler: kalem kalem genel giderler, ayrı ambalaj bölümü,
+   ürün başına tam maliyet kartı.
+============================================================= */
+const APP_VERSION = "2.0";
+const LS_KEY = "enacore_v1";
+
+/* =============================================================
+   FIREBASE AYARLARI — kendi proje bilgilerinizi buraya yapıştırın
+   Firebase Console → Proje Ayarları → Web API Key
+   Realtime Database → veritabanı adresi (https://....firebasedatabase.app)
+   Finans uygulamanızla AYNI projeyi kullanabilirsiniz; Enacore
+   verileri ayrı bir /enacore düğümünde saklanır.
+============================================================= */
+const FB = {
+  apiKey: "AIzaSyDQzhaZ0_zUNDBXfyzRpnwoLvCY0hUCN_g",
+  dbUrl:  "https://enacore-uretim-default-rtdb.europe-west1.firebasedatabase.app"
+};
+const FB_READY = !FB.apiKey.includes("BURAYA") && !FB.dbUrl.includes("PROJE-ADI");
+const DATA_PATH = "/enacore/data.json";
+const SES_KEY = "enacore_session";
+
+/* ---------- Oturum ---------- */
+let session = null;
+try{ session = JSON.parse(localStorage.getItem(SES_KEY) || "null"); }catch(e){}
+function saveSession(){ try{ localStorage.setItem(SES_KEY, JSON.stringify(session)); }catch(e){} }
+function clearSession(){ session = null; try{ localStorage.removeItem(SES_KEY); }catch(e){} }
+
+function fbErrTr(code){
+  const map = {
+    "EMAIL_NOT_FOUND":"Bu e-posta kayıtlı değil",
+    "INVALID_PASSWORD":"Şifre hatalı",
+    "INVALID_LOGIN_CREDENTIALS":"E-posta veya şifre hatalı",
+    "INVALID_EMAIL":"Geçersiz e-posta adresi",
+    "USER_DISABLED":"Bu hesap devre dışı bırakılmış",
+    "TOO_MANY_ATTEMPTS_TRY_LATER":"Çok fazla hatalı deneme — bir süre bekleyin"
+  };
+  return map[code] || ("Giriş başarısız" + (code ? " ("+code+")" : ""));
+}
+async function apiSignIn(email, password){
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FB.apiKey}`,{
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({email, password, returnSecureToken:true})
+  });
+  const d = await r.json();
+  if(!r.ok) throw new Error(fbErrTr(d && d.error && d.error.message));
+  session = {
+    email: d.email,
+    idToken: d.idToken,
+    refreshToken: d.refreshToken,
+    exp: Date.now() + (parseInt(d.expiresIn,10) - 60) * 1000
+  };
+  saveSession();
+}
+async function ensureToken(){
+  if(!session) throw new Error("Oturum yok");
+  if(Date.now() < session.exp) return session.idToken;
+  const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${FB.apiKey}`,{
+    method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(session.refreshToken)
+  });
+  const d = await r.json();
+  if(!r.ok){ clearSession(); showLock(); throw new Error("Oturum süresi doldu — tekrar giriş yapın"); }
+  session.idToken = d.id_token;
+  session.refreshToken = d.refresh_token;
+  session.exp = Date.now() + (parseInt(d.expires_in,10) - 60) * 1000;
+  saveSession();
+  return session.idToken;
+}
+
+/* ---------- Bulut senkron ---------- */
+let saveTimer = null, lastPull = 0, lastSyncAt = null;
+function setSync(state){
+  const dot = $("savedot");
+  dot.classList.remove("dirty","err");
+  if(state === "pending") dot.classList.add("dirty");
+  else if(state === "err") dot.classList.add("err");
+  if(state === "ok"){ lastSyncAt = new Date(); }
+  renderAccount();
+}
+async function cloudLoad(){
+  const t = await ensureToken();
+  const r = await fetch(FB.dbUrl + DATA_PATH + "?auth=" + t);
+  if(!r.ok) throw new Error("Bulut okuma hatası (" + r.status + ")");
+  const d = await r.json();
+  lastPull = Date.now();
+  if(d){
+    S = migrate(d);
+    localCache();
+    renderAll(); resetHForm(); resetRForm();
+  }else{
+    // Bulutta veri yok (ilk kurulum) — yereldeki veriyi gönder
+    scheduleCloudSave();
+  }
+  setSync("ok");
+}
+function scheduleCloudSave(){
+  if(!session || !FB_READY) return;
+  setSync("pending");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(cloudSave, 1200); // kota dostu: art arda değişiklikleri tek yazımda topla
+}
+async function cloudSave(){
+  try{
+    const t = await ensureToken();
+    S.updatedAt = new Date().toISOString();
+    const r = await fetch(FB.dbUrl + DATA_PATH + "?auth=" + t, {method:"PUT", body: JSON.stringify(S)});
+    if(!r.ok) throw new Error(r.status);
+    setSync("ok");
+  }catch(e){
+    setSync("err");
+    toast("Buluta gönderilemedi — bağlantıyı kontrol edin");
+  }
+}
+async function manualSync(){
+  if(!session){ toast("Önce giriş yapın"); return; }
+  try{
+    toast("Buluttan yenileniyor…");
+    await cloudLoad();
+    toast("Veriler güncellendi");
+  }catch(e){ setSync("err"); toast(e.message || "Senkron hatası"); }
+}
+// Sekmeye geri dönüldüğünde sessizce güncelle (60 sn'den eskiyse)
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState === "visible" && session && FB_READY && Date.now() - lastPull > 60000){
+    cloudLoad().catch(()=>setSync("err"));
+  }
+});
+
+/* ---------- Giriş ekranı ---------- */
+function showLock(){
+  $("lockScreen").classList.add("show");
+  document.body.style.overflow = "hidden";
+  if(!FB_READY){
+    $("loginForm").style.display = "none";
+    $("setupBox").style.display = "block";
+  }
+}
+function hideLock(){
+  $("lockScreen").classList.remove("show");
+  document.body.style.overflow = "";
+}
+async function doLogin(){
+  const email = $("loginEmail").value.trim();
+  const pass = $("loginPass").value;
+  const err = $("loginErr");
+  err.style.display = "none";
+  if(!email || !pass){ err.textContent = "E-posta ve şifre girin"; err.style.display = "block"; return; }
+  const btn = $("loginBtn");
+  btn.disabled = true; btn.textContent = "Giriş yapılıyor…";
+  try{
+    await apiSignIn(email, pass);
+    await cloudLoad();
+    hideLock();
+    $("loginPass").value = "";
+    toast("Hoş geldiniz, " + session.email);
+  }catch(e){
+    err.textContent = e.message || "Giriş başarısız";
+    err.style.display = "block";
+  }finally{
+    btn.disabled = false; btn.textContent = "Giriş Yap";
+  }
+}
+function logout(){
+  if(!session){ showLock(); return; }
+  if(!confirm("Oturumu kapatmak istediğinize emin misiniz?")) return;
+  clearTimeout(saveTimer);
+  clearSession();
+  showLock();
+  toast("Oturum kapatıldı");
+}
+function renderAccount(){
+  const e1 = $("accEmail"), e2 = $("accSync");
+  if(!e1) return;
+  e1.textContent = session ? session.email : "Giriş yapılmadı";
+  e2.textContent = lastSyncAt
+    ? lastSyncAt.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})
+    : "—";
+}
+
+/* ---------- Varsayılan durum ---------- */
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function defaultState(){
+  return {
+    version: APP_VERSION,
+    hammaddeler: [],          // {id, ad, birim, miktar, fiyat, tip:'hammadde'|'ambalaj'}
+    giderler: [],             // {id, ad, tutar} — aylık genel gider kalemleri
+    uretimAdet: 0,            // aylık ortalama üretim adedi
+    receteler: [],            // {id, ad, kod, icerik:[{hid,miktar}], ambalaj:[{hid,miktar}], iscilik}
+    pazaryerleri: [
+      {id: uid(), ad:"Trendyol",    komisyon:21.5, islem:9.99, kargo:0},
+      {id: uid(), ad:"Hepsiburada", komisyon:20,   islem:9.99, kargo:0},
+      {id: uid(), ad:"Amazon TR",   komisyon:15.5, islem:0,    kargo:0},
+      {id: uid(), ad:"N11",         komisyon:18,   islem:0,    kargo:0},
+      {id: uid(), ad:"PttAVM",      komisyon:15,   islem:0,    kargo:0},
+      {id: uid(), ad:"Kendi Sitemiz", komisyon:0,  islem:0,    kargo:0}
+    ],
+    satislar: []
+  };
+}
+/* ---------- v1.0 → v1.1 geçişi ---------- */
+function migrate(s){
+  const d = defaultState();
+  s = Object.assign(d, s);
+  s.version = APP_VERSION;
+  s.hammaddeler.forEach(h => { if(!h.tip) h.tip = "hammadde"; });
+  if(!Array.isArray(s.giderler)) s.giderler = [];
+  if(!isFinite(s.uretimAdet)) s.uretimAdet = 0;
+  s.receteler.forEach(r => {
+    if(!Array.isArray(r.ambalaj)) r.ambalaj = [];
+    if(!Array.isArray(r.adimlar)) r.adimlar = [];
+    // v1.0'daki tek kalemlik "genel gider" alanını işçiliğe taşı (veri kaybını önlemek için)
+    if(isFinite(r.genel) && r.genel > 0){ r.iscilik = (r.iscilik||0) + r.genel; }
+    delete r.genel;
+  });
+  return s;
+}
+
+/* ---------- Depolama (localStorage + bellek yedeği) ---------- */
+let memStore = null;
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw) return migrate(JSON.parse(raw));
+  }catch(e){ /* localStorage kapalı olabilir */ }
+  return memStore ? migrate(memStore) : defaultState();
+}
+function localCache(){
+  memStore = S;
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }
+  catch(e){ /* örn. gizli modda kota — bellek kopyası devrede */ }
+}
+function persist(){
+  localCache();
+  if(session && FB_READY) scheduleCloudSave();
+  else flashSaved();
+}
+let S = loadState();
+
+/* ---------- Yardımcılar ---------- */
+const fmt = n => "₺" + (isFinite(n)? n:0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct = n => (isFinite(n)? n:0).toLocaleString("tr-TR",{maximumFractionDigits:1}) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = id => { const v = parseFloat(document.getElementById(id).value); return isFinite(v)? v : 0; };
+const $ = id => document.getElementById(id);
+
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+function flashSaved(){
+  const d = $("savedot"); d.classList.add("dirty");
+  setTimeout(()=>d.classList.remove("dirty"), 500);
+}
+
+/* ---------- Genel gider hesabı ---------- */
+function toplamGider(){ return S.giderler.reduce((t,g)=>t+(g.tutar||0),0); }
+function overheadPerUnit(){
+  return S.uretimAdet > 0 ? toplamGider() / S.uretimAdet : 0;
+}
+
+/* ---------- Hammadde / Ambalaj işlemleri ---------- */
+function birimMaliyet(h){ return h.miktar > 0 ? h.fiyat / h.miktar : 0; }
+
+let editHId = null;
+function saveHammadde(){
+  const ad = $("hAd").value.trim();
+  const miktar = num("hMiktar"), fiyat = num("hFiyat");
+  if(!ad){ toast("Kalem adı girin"); return; }
+  if(miktar <= 0){ toast("Alınan miktar 0'dan büyük olmalı"); return; }
+  const tip = $("hTip").value;
+  if(editHId){
+    const h = S.hammaddeler.find(x=>x.id===editHId);
+    if(h){ h.ad=ad; h.tip=tip; h.birim=$("hBirim").value; h.miktar=miktar; h.fiyat=fiyat; }
+    toast("Kalem güncellendi");
+  }else{
+    S.hammaddeler.push({id:uid(), ad, tip, birim:$("hBirim").value, miktar, fiyat});
+    toast(tip==="ambalaj" ? "Ambalaj kalemi eklendi" : "Hammadde eklendi");
+  }
+  persist(); resetHForm(); renderAll();
+}
+function editHammadde(id){
+  const h = S.hammaddeler.find(x=>x.id===id); if(!h) return;
+  editHId = id;
+  $("hAd").value=h.ad; $("hTip").value=h.tip||"hammadde"; $("hBirim").value=h.birim;
+  $("hMiktar").value=h.miktar; $("hFiyat").value=h.fiyat;
+  $("hFormTitle").textContent = "Kalem Düzenle: " + h.ad;
+  $("hSaveBtn").textContent = "Güncelle"; $("hCancelBtn").style.display="inline-flex";
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function resetHForm(){
+  editHId = null;
+  ["hAd","hMiktar","hFiyat"].forEach(i=>$(i).value="");
+  $("hTip").value="hammadde"; $("hBirim").value="kg";
+  $("hFormTitle").textContent = "Yeni Kalem Ekle";
+  $("hSaveBtn").textContent = "+ Kalem Ekle"; $("hCancelBtn").style.display="none";
+}
+function delHammadde(id){
+  const used = S.receteler.some(r =>
+    (r.icerik||[]).some(i => i.hid === id) || (r.ambalaj||[]).some(i => i.hid === id));
+  if(used){ toast("Bu kalem bir reçetede kullanılıyor — önce reçeteden çıkarın"); return; }
+  if(!confirm("Bu kalemi silmek istediğinize emin misiniz?")) return;
+  S.hammaddeler = S.hammaddeler.filter(x=>x.id!==id);
+  persist(); renderAll(); toast("Silindi");
+}
+function itemRowHtml(h){
+  return `<tr>
+    <td><b>${esc(h.ad)}</b></td>
+    <td><span class="badge ${h.tip==='ambalaj'?'amb':''}">${esc(h.birim)}</span></td>
+    <td class="num">${h.miktar.toLocaleString("tr-TR")} ${esc(h.birim)}</td>
+    <td class="num">${fmt(h.fiyat)}</td>
+    <td class="num"><b>${fmt(birimMaliyet(h))}</b> / ${esc(h.birim)}</td>
+    <td><div class="rowbtns">
+      <button class="btn btn-ghost btn-sm" onclick="editHammadde('${h.id}')">Düzenle</button>
+      <button class="btn btn-danger btn-sm" onclick="delHammadde('${h.id}')">Sil</button>
+    </div></td>
+  </tr>`;
+}
+function renderHTables(){
+  const hs = S.hammaddeler.filter(h=>h.tip!=="ambalaj");
+  const as = S.hammaddeler.filter(h=>h.tip==="ambalaj");
+  $("hTable").innerHTML = hs.length ? hs.map(itemRowHtml).join("")
+    : `<tr><td colspan="6" class="empty">Henüz hammadde yok. Yukarıdaki formdan tür "Hammadde" seçerek ekleyin.</td></tr>`;
+  $("aTable").innerHTML = as.length ? as.map(itemRowHtml).join("")
+    : `<tr><td colspan="6" class="empty">Henüz ambalaj kalemi yok. Yukarıdaki formdan tür "Ambalaj" seçerek şişe, etiket, koli vb. ekleyin.</td></tr>`;
+}
+
+/* ---------- Genel gider işlemleri ---------- */
+function addGider(){
+  const ad = $("gAd").value.trim();
+  const tutar = num("gTutar");
+  if(!ad){ toast("Gider kalemi adı girin"); return; }
+  S.giderler.push({id:uid(), ad, tutar});
+  $("gAd").value=""; $("gTutar").value="";
+  persist(); renderAll(); toast("Gider kalemi eklendi");
+}
+function updGider(id, field, val){
+  const g = S.giderler.find(x=>x.id===id); if(!g) return;
+  if(field==="ad"){ g.ad = val.trim() || g.ad; }
+  else{ const v = parseFloat(val); g.tutar = isFinite(v)? v : 0; }
+  persist(); renderGiderSummary(); renderRTable(); renderPanel(); calcRecipeForm();
+}
+function delGider(id){
+  if(!confirm("Bu gider kalemini silmek istediğinize emin misiniz?")) return;
+  S.giderler = S.giderler.filter(x=>x.id!==id);
+  persist(); renderAll(); toast("Silindi");
+}
+function setUretim(v){
+  const n = parseFloat(v);
+  S.uretimAdet = isFinite(n) && n >= 0 ? n : 0;
+  persist(); renderGiderSummary(); renderRTable(); renderPanel(); calcRecipeForm();
+}
+function renderGiderTable(){
+  const tb = $("gTable");
+  if(!S.giderler.length){ tb.innerHTML = `<tr><td colspan="3" class="empty">Henüz gider kalemi yok. Kira, elektrik, personel gibi aylık giderlerinizi ekleyin.</td></tr>`; return; }
+  tb.innerHTML = S.giderler.map(g=>`
+    <tr>
+      <td><input value="${esc(g.ad)}" onchange="updGider('${g.id}','ad',this.value)" style="min-width:130px"></td>
+      <td class="num"><input type="number" step="any" min="0" value="${g.tutar}" onchange="updGider('${g.id}','tutar',this.value)" style="width:120px;text-align:right"></td>
+      <td><div class="rowbtns"><button class="btn btn-danger btn-sm" onclick="delGider('${g.id}')">Sil</button></div></td>
+    </tr>`).join("");
+}
+function renderGiderSummary(){
+  $("gToplam").textContent = fmt(toplamGider());
+  $("gAdet").textContent = S.uretimAdet.toLocaleString("tr-TR") + " adet";
+  $("gBirim").textContent = fmt(overheadPerUnit());
+  if(document.activeElement !== $("gUretim")) $("gUretim").value = S.uretimAdet || "";
+}
+
+/* ---------- Reçete işlemleri ---------- */
+let editRId = null;
+
+function rowContainer(tip){ return tip==="ambalaj" ? "ambRows" : "ingRows"; }
+function rowHtml(tip, sel="", qty=""){
+  const items = S.hammaddeler.filter(h => (h.tip||"hammadde") === tip);
+  const opts = items.map(h=>
+    `<option value="${h.id}" ${h.id===sel?"selected":""}>${esc(h.ad)} (${fmt(birimMaliyet(h))}/${esc(h.birim)})</option>`).join("");
+  const ph = tip==="ambalaj" ? "— Ambalaj seç —" : "— Hammadde seç —";
+  return `<div class="ingrow" data-tip="${tip}">
+    <select class="ingSel" onchange="calcRecipeForm()"><option value="">${ph}</option>${opts}</select>
+    <input class="ingQty" type="number" step="any" min="0" placeholder="Miktar" value="${qty}" oninput="calcRecipeForm()">
+    <span class="icost">₺0,00</span>
+    <button class="xbtn" onclick="this.parentElement.remove();calcRecipeForm()" title="Satırı kaldır">×</button>
+  </div>`;
+}
+function addRow(tip, sel, qty){
+  const has = S.hammaddeler.some(h => (h.tip||"hammadde") === tip);
+  if(!has){
+    toast(tip==="ambalaj" ? "Önce Hammadde & Ambalaj sekmesinden ambalaj kalemi ekleyin" : "Önce Hammadde & Ambalaj sekmesinden hammadde ekleyin");
+    return;
+  }
+  $(rowContainer(tip)).insertAdjacentHTML("beforeend", rowHtml(tip, sel, qty ?? ""));
+  calcRecipeForm();
+}
+function readRows(tip){
+  const rows = [];
+  document.querySelectorAll(`#${rowContainer(tip)} .ingrow`).forEach(r=>{
+    const hid = r.querySelector(".ingSel").value;
+    const q = parseFloat(r.querySelector(".ingQty").value);
+    if(hid && isFinite(q) && q > 0) rows.push({hid, miktar:q});
+  });
+  return rows;
+}
+function listCost(list){
+  return (list||[]).reduce((t,i)=>{
+    const h = S.hammaddeler.find(x=>x.id===i.hid);
+    return t + (h ? birimMaliyet(h) * i.miktar : 0);
+  },0);
+}
+/* --- Üretim adımları --- */
+function addStepRow(text){
+  const el = document.createElement("div");
+  el.className = "steprow";
+  el.innerHTML = `
+    <span class="stepnum">1</span>
+    <input class="stepTxt" placeholder="Örn: IBC'ye 800 L su doldur" value="${esc(text ?? "")}">
+    <button class="mvbtn" onclick="moveStep(this,-1)" title="Yukarı taşı">▲</button>
+    <button class="mvbtn" onclick="moveStep(this,1)" title="Aşağı taşı">▼</button>
+    <button class="xbtn" onclick="this.parentElement.remove();renumberSteps()" title="Adımı kaldır">×</button>`;
+  $("stepRows").appendChild(el);
+  renumberSteps();
+  if(text === undefined) el.querySelector(".stepTxt").focus();
+}
+function moveStep(btn, dir){
+  const row = btn.closest(".steprow");
+  const sib = dir < 0 ? row.previousElementSibling : row.nextElementSibling;
+  if(!sib) return;
+  if(dir < 0) row.parentElement.insertBefore(row, sib);
+  else row.parentElement.insertBefore(sib, row);
+  renumberSteps();
+}
+function renumberSteps(){
+  const rows = document.querySelectorAll("#stepRows .steprow");
+  rows.forEach((r,i)=>{
+    r.querySelector(".stepnum").textContent = i + 1;
+    r.querySelectorAll(".mvbtn")[0].disabled = (i === 0);
+    r.querySelectorAll(".mvbtn")[1].disabled = (i === rows.length - 1);
+  });
+}
+function readSteps(){
+  const steps = [];
+  document.querySelectorAll("#stepRows .stepTxt").forEach(t=>{
+    const v = t.value.trim();
+    if(v) steps.push(v);
+  });
+  return steps;
+}
+
+function recipeParts(r){
+  const ing = listCost(r.icerik);
+  const amb = listCost(r.ambalaj);
+  const isc = r.iscilik || 0;
+  const gen = overheadPerUnit();
+  return {ing, amb, isc, gen, total: ing + amb + isc + gen};
+}
+function recipeTotal(r){ return recipeParts(r).total; }
+
+function calcRecipeForm(){
+  let subIng = 0, subAmb = 0;
+  document.querySelectorAll("#ingRows .ingrow, #ambRows .ingrow").forEach(r=>{
+    const hid = r.querySelector(".ingSel").value;
+    const q = parseFloat(r.querySelector(".ingQty").value) || 0;
+    const h = S.hammaddeler.find(x=>x.id===hid);
+    const c = h ? birimMaliyet(h) * q : 0;
+    r.querySelector(".icost").textContent = fmt(c);
+    if(r.dataset.tip === "ambalaj") subAmb += c; else subIng += c;
+  });
+  const isc = num("rIscilik");
+  const gen = overheadPerUnit();
+  $("rSubIng").textContent = fmt(subIng);
+  $("rSubAmb").textContent = fmt(subAmb);
+  $("rSubIsc").textContent = fmt(isc);
+  $("rSubGen").textContent = fmt(gen);
+  $("rGenelView").value = fmt(gen) + (S.uretimAdet>0 ? "" : "  (Genel Giderler sekmesinden ayarlayın)");
+  $("rTotal").textContent = fmt(subIng + subAmb + isc + gen);
+}
+function saveRecipe(){
+  const ad = $("rAd").value.trim();
+  if(!ad){ toast("Ürün adı girin"); return; }
+  const icerik = readRows("hammadde");
+  const ambalaj = readRows("ambalaj");
+  if(!icerik.length && !ambalaj.length){ toast("En az bir hammadde veya ambalaj satırı ekleyin"); return; }
+  const data = {ad, kod:$("rKod").value.trim(), icerik, ambalaj, iscilik:num("rIscilik"), adimlar:readSteps()};
+  if(editRId){
+    const r = S.receteler.find(x=>x.id===editRId);
+    if(r) Object.assign(r, data);
+    toast("Reçete güncellendi");
+  }else{
+    S.receteler.push({id:uid(), ...data});
+    toast("Reçete kaydedildi");
+  }
+  persist(); resetRForm(); renderAll();
+}
+function editRecipe(id){
+  const r = S.receteler.find(x=>x.id===id); if(!r) return;
+  editRId = id;
+  $("rAd").value=r.ad; $("rKod").value=r.kod||"";
+  $("rIscilik").value=r.iscilik||"";
+  $("ingRows").innerHTML = ""; $("ambRows").innerHTML = ""; $("stepRows").innerHTML = "";
+  (r.icerik||[]).forEach(i=>$("ingRows").insertAdjacentHTML("beforeend", rowHtml("hammadde", i.hid, i.miktar)));
+  (r.ambalaj||[]).forEach(i=>$("ambRows").insertAdjacentHTML("beforeend", rowHtml("ambalaj", i.hid, i.miktar)));
+  (r.adimlar||[]).forEach(t=>addStepRow(t));
+  calcRecipeForm();
+  $("rFormTitle").textContent = "Reçete Düzenle: " + r.ad;
+  $("rSaveBtn").textContent = "Güncelle"; $("rCancelBtn").style.display="inline-flex";
+  goTabByName("recete");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function resetRForm(){
+  editRId = null;
+  ["rAd","rKod","rIscilik"].forEach(i=>$(i).value="");
+  $("ingRows").innerHTML = ""; $("ambRows").innerHTML = ""; $("stepRows").innerHTML = "";
+  $("rFormTitle").textContent = "Yeni Reçete Oluştur";
+  $("rSaveBtn").textContent = "Reçeteyi Kaydet"; $("rCancelBtn").style.display="none";
+  calcRecipeForm();
+}
+function delRecipe(id){
+  if(!confirm("Bu reçeteyi silmek istediğinize emin misiniz? (Kayıtlı fiyat hesaplamaları listede kalır)")) return;
+  S.receteler = S.receteler.filter(x=>x.id!==id);
+  persist(); renderAll(); toast("Reçete silindi");
+}
+function renderRTable(){
+  const tb = $("rTable");
+  if(!S.receteler.length){ tb.innerHTML = `<tr><td colspan="8" class="empty">Henüz reçete yok. Yukarıdaki formdan ilk ürün reçetenizi oluşturun.</td></tr>`; return; }
+  tb.innerHTML = S.receteler.map(r=>{
+    const p = recipeParts(r);
+    return `<tr>
+      <td><b>${esc(r.ad)}</b><br><span style="font-size:.72rem;color:var(--muted)">${(r.icerik||[]).length} hammadde · ${(r.ambalaj||[]).length} ambalaj · ${(r.adimlar||[]).length} adım</span></td>
+      <td>${r.kod? `<span class="badge">${esc(r.kod)}</span>`:"—"}</td>
+      <td class="num">${fmt(p.ing)}</td>
+      <td class="num">${fmt(p.amb)}</td>
+      <td class="num">${fmt(p.isc)}</td>
+      <td class="num">${fmt(p.gen)}</td>
+      <td class="num"><b>${fmt(p.total)}</b></td>
+      <td><div class="rowbtns">
+        <button class="btn btn-orange btn-sm" onclick="openMk('${r.id}')">Maliyet Kartı</button>
+        <button class="btn btn-ghost btn-sm" onclick="editRecipe('${r.id}')">Düzenle</button>
+        <button class="btn btn-danger btn-sm" onclick="delRecipe('${r.id}')">Sil</button>
+      </div></td>
+    </tr>`;
+  }).join("");
+}
+
+/* ---------- Maliyet Kartı (modal) ---------- */
+function mkLines(list){
+  return (list||[]).map(i=>{
+    const h = S.hammaddeler.find(x=>x.id===i.hid);
+    if(!h) return "";
+    const bm = birimMaliyet(h);
+    return `<div class="mrow">
+      <span class="mn">${esc(h.ad)}</span>
+      <span class="md">${i.miktar.toLocaleString("tr-TR")} ${esc(h.birim)} × ${fmt(bm)}</span>
+      <span class="mv">${fmt(bm * i.miktar)}</span>
+    </div>`;
+  }).join("") || `<div class="mrow"><span class="mn" style="color:var(--muted)">Kalem yok</span></div>`;
+}
+function openMk(id){
+  const r = S.receteler.find(x=>x.id===id); if(!r) return;
+  const p = recipeParts(r);
+  $("mkTitle").textContent = r.ad;
+  $("mkSub").textContent = (r.kod ? r.kod + " · " : "") + "Birim Maliyet Kartı — Enacore v" + APP_VERSION;
+  const giderRows = S.giderler.length && S.uretimAdet > 0
+    ? S.giderler.map(g=>`<div class="mrow">
+        <span class="mn">${esc(g.ad)}</span>
+        <span class="md">${fmt(g.tutar)}/ay ÷ ${S.uretimAdet.toLocaleString("tr-TR")} adet</span>
+        <span class="mv">${fmt(S.uretimAdet>0? g.tutar/S.uretimAdet : 0)}</span>
+      </div>`).join("")
+    : `<div class="mrow"><span class="mn" style="color:var(--muted)">${S.giderler.length? "Aylık üretim adedi girilmedi — pay hesaplanamıyor" : "Genel gider kalemi tanımlı değil"}</span></div>`;
+  $("mkBody").innerHTML = `
+    <div class="msec"><span>Hammaddeler</span><span>${fmt(p.ing)}</span></div>
+    ${mkLines(r.icerik)}
+    <div class="msec"><span>Ambalaj</span><span>${fmt(p.amb)}</span></div>
+    ${mkLines(r.ambalaj)}
+    <div class="msec"><span>İşçilik</span><span>${fmt(p.isc)}</span></div>
+    <div class="msec"><span>Genel Gider Payı</span><span>${fmt(p.gen)}</span></div>
+    ${giderRows}
+    <div class="totalline" style="margin-top:16px"><span class="tl">Toplam Birim Maliyet</span><span class="tv">${fmt(p.total)}</span></div>
+    ${(r.adimlar||[]).length ? `
+    <div class="msec" style="margin-top:20px"><span>Üretim Talimatı</span><span>${r.adimlar.length} adım</span></div>
+    ${r.adimlar.map((a,i)=>`<div class="mstep"><span class="msn">${i+1}.</span><span>${esc(a)}</span></div>`).join("")}` : ""}`;
+  $("mkOverlay").classList.add("show");
+  document.body.style.overflow = "hidden";
+}
+function closeMk(){
+  $("mkOverlay").classList.remove("show");
+  document.body.style.overflow = "";
+}
+document.addEventListener("keydown", e => { if(e.key === "Escape") closeMk(); });
+
+/* ---------- Pazaryeri tanımları ---------- */
+function addMarketplace(){
+  const ad = $("mpAd").value.trim();
+  if(!ad){ toast("Pazaryeri adı girin"); return; }
+  S.pazaryerleri.push({id:uid(), ad, komisyon:num("mpKom"), islem:num("mpIslem"), kargo:num("mpKargo")});
+  ["mpAd","mpKom","mpIslem","mpKargo"].forEach(i=>$(i).value="");
+  persist(); renderAll(); toast("Pazaryeri eklendi");
+}
+function updMp(id, field, val){
+  const m = S.pazaryerleri.find(x=>x.id===id); if(!m) return;
+  if(field==="ad"){ m.ad = val.trim() || m.ad; }
+  else{ const v = parseFloat(val); m[field] = isFinite(v)? v : 0; }
+  persist(); fillPazarSelect();
+}
+function delMp(id){
+  if(!confirm("Bu pazaryerini silmek istediğinize emin misiniz?")) return;
+  S.pazaryerleri = S.pazaryerleri.filter(x=>x.id!==id);
+  persist(); renderAll(); toast("Silindi");
+}
+function renderMpTable(){
+  const tb = $("mpTable");
+  if(!S.pazaryerleri.length){ tb.innerHTML = `<tr><td colspan="5" class="empty">Pazaryeri tanımı yok.</td></tr>`; return; }
+  tb.innerHTML = S.pazaryerleri.map(m=>`
+    <tr>
+      <td><input value="${esc(m.ad)}" onchange="updMp('${m.id}','ad',this.value)" style="min-width:130px"></td>
+      <td class="num"><input type="number" step="any" min="0" value="${m.komisyon}" onchange="updMp('${m.id}','komisyon',this.value)" style="width:90px;text-align:right"></td>
+      <td class="num"><input type="number" step="any" min="0" value="${m.islem}" onchange="updMp('${m.id}','islem',this.value)" style="width:90px;text-align:right"></td>
+      <td class="num"><input type="number" step="any" min="0" value="${m.kargo}" onchange="updMp('${m.id}','kargo',this.value)" style="width:90px;text-align:right"></td>
+      <td><div class="rowbtns"><button class="btn btn-danger btn-sm" onclick="delMp('${m.id}')">Sil</button></div></td>
+    </tr>`).join("");
+}
+
+/* ---------- Kârlılık hesaplayıcı ---------- */
+function fillPazarSelect(){
+  const cur = $("pPazar").value;
+  $("pPazar").innerHTML = S.pazaryerleri.map(m=>`<option value="${m.id}">${esc(m.ad)}</option>`).join("");
+  if(cur && S.pazaryerleri.some(m=>m.id===cur)) $("pPazar").value = cur;
+}
+function fillReceteSelect(){
+  const cur = $("pRecete").value;
+  $("pRecete").innerHTML = `<option value="">— Manuel maliyet gir —</option>` +
+    S.receteler.map(r=>`<option value="${r.id}">${esc(r.ad)}</option>`).join("");
+  if(cur && S.receteler.some(r=>r.id===cur)) $("pRecete").value = cur;
+}
+function onPRecete(){
+  const r = S.receteler.find(x=>x.id===$("pRecete").value);
+  if(r){ $("pMaliyet").value = recipeTotal(r).toFixed(2); }
+  calcSale();
+}
+function onPPazar(){
+  const m = S.pazaryerleri.find(x=>x.id===$("pPazar").value);
+  if(m){ $("pKomisyon").value = m.komisyon; $("pIslem").value = m.islem; $("pKargo").value = m.kargo; }
+  calcSale();
+}
+function saleFigures(){
+  const fiyat = num("pFiyat"), maliyet = num("pMaliyet");
+  const kom = num("pKomisyon"), kargo = num("pKargo"), islem = num("pIslem"), ekstra = num("pEkstra");
+  const kdv = num("pKdv");
+  const komTutar = fiyat * kom / 100;
+  const kesinti = komTutar + kargo + islem + ekstra;
+  const eleGecen = fiyat - kesinti;
+  const netKar = eleGecen - maliyet;
+  const marj = fiyat > 0 ? netKar / fiyat * 100 : 0;
+  const roi = maliyet > 0 ? netKar / maliyet * 100 : 0;
+  const kdvHaric = fiyat / (1 + kdv/100);
+  const kdvTutar = fiyat - kdvHaric;
+  return {fiyat, maliyet, kom, komTutar, kargo, islem, ekstra, kesinti, eleGecen, netKar, marj, roi, kdvHaric, kdvTutar};
+}
+function calcSale(){
+  const f = saleFigures();
+  const box = $("saleResult");
+  if(f.fiyat <= 0){
+    box.innerHTML = `<p class="empty">Maliyet ve satış fiyatı girildiğinde sonuç burada görünür.</p>`;
+    return;
+  }
+  const cls = f.netKar >= 0 ? "pos" : "neg";
+  const segs = [];
+  const p = v => Math.max(0, v / f.fiyat * 100);
+  segs.push({c:"seg-maliyet", w:p(f.maliyet), t:"Maliyet"});
+  segs.push({c:"seg-komisyon", w:p(f.komTutar), t:"Komisyon"});
+  segs.push({c:"seg-kesinti", w:p(f.kargo + f.islem + f.ekstra), t:"Kargo+Diğer"});
+  if(f.netKar >= 0) segs.push({c:"seg-kar", w:p(f.netKar), t:"Kâr"});
+  const totalW = segs.reduce((t,s)=>t+s.w,0) || 1;
+  const barHtml = `<div class="bar">` + segs.map(s=>
+    `<div class="${s.c}" style="width:${(s.w/Math.max(totalW,100)*100).toFixed(2)}%">${s.w>=12? s.t:""}</div>`).join("") + `</div>
+    <div class="legend">
+      <span><i class="seg-maliyet"></i>Üretim Maliyeti</span>
+      <span><i class="seg-komisyon"></i>Komisyon</span>
+      <span><i class="seg-kesinti"></i>Kargo + İşlem + Diğer</span>
+      <span><i class="${f.netKar>=0?'seg-kar':'seg-zarar'}"></i>${f.netKar>=0?'Net Kâr':'Zarar'}</span>
+    </div>`;
+  box.innerHTML = `
+    <div class="resline"><span>Satış Fiyatı (KDV dahil)</span><span class="rv">${fmt(f.fiyat)}</span></div>
+    <div class="resline"><span>KDV Hariç Fiyat <span style="color:var(--muted)">(KDV: ${fmt(f.kdvTutar)})</span></span><span class="rv">${fmt(f.kdvHaric)}</span></div>
+    <div class="resline"><span>Pazaryeri Komisyonu (${pct(f.kom)})</span><span class="rv neg">− ${fmt(f.komTutar)}</span></div>
+    <div class="resline"><span>Kargo Gideri</span><span class="rv neg">− ${fmt(f.kargo)}</span></div>
+    <div class="resline"><span>Hizmet / İşlem Bedeli</span><span class="rv neg">− ${fmt(f.islem)}</span></div>
+    <div class="resline"><span>Diğer Giderler</span><span class="rv neg">− ${fmt(f.ekstra)}</span></div>
+    <div class="resline"><span><b>Ele Geçen Tutar</b></span><span class="rv"><b>${fmt(f.eleGecen)}</b></span></div>
+    <div class="resline"><span>Birim Üretim Maliyeti</span><span class="rv neg">− ${fmt(f.maliyet)}</span></div>
+    <div class="karbox ${cls}">
+      <div>
+        <div class="kl">${f.netKar>=0? "Net Kâr":"Zarar"}</div>
+        <div class="km">Marj: ${pct(f.marj)} · Maliyet Getirisi: ${pct(f.roi)}</div>
+      </div>
+      <div class="kv">${fmt(f.netKar)}</div>
+    </div>
+    ${barHtml}`;
+}
+function suggestPrice(){
+  const hedef = num("pHedef");
+  const maliyet = num("pMaliyet"), kom = num("pKomisyon");
+  const sabit = num("pKargo") + num("pIslem") + num("pEkstra");
+  if(maliyet <= 0){ toast("Önce birim maliyet girin"); return; }
+  const payda = 1 - kom/100 - hedef/100;
+  if(payda <= 0){ toast("Komisyon + hedef marj %100'ü aşıyor — bu fiyatla mümkün değil"); return; }
+  const fiyat = (maliyet + sabit) / payda;
+  $("pFiyat").value = fiyat.toFixed(2);
+  calcSale();
+  toast("Önerilen fiyat: " + fmt(fiyat));
+}
+function saveSale(){
+  const f = saleFigures();
+  if(f.fiyat <= 0){ toast("Önce satış fiyatı girin"); return; }
+  const rid = $("pRecete").value;
+  const r = S.receteler.find(x=>x.id===rid);
+  const m = S.pazaryerleri.find(x=>x.id===$("pPazar").value);
+  S.satislar.unshift({
+    id: uid(),
+    tarih: new Date().toISOString(),
+    urun: r ? r.ad : "Manuel ürün",
+    pazar: m ? m.ad : "—",
+    fiyat: f.fiyat, kesinti: f.kesinti, maliyet: f.maliyet,
+    netKar: f.netKar, marj: f.marj
+  });
+  persist(); renderSalesTable(); renderPanel();
+  toast("Hesaplama kaydedildi");
+}
+function delSale(id){
+  S.satislar = S.satislar.filter(x=>x.id!==id);
+  persist(); renderSalesTable(); renderPanel(); toast("Kayıt silindi");
+}
+function renderSalesTable(){
+  const tb = $("salesTable");
+  if(!S.satislar.length){ tb.innerHTML = `<tr><td colspan="9" class="empty">Kayıtlı hesaplama yok. Hesaplayıcıdan "Hesaplamayı Kaydet" ile ekleyin.</td></tr>`; return; }
+  tb.innerHTML = S.satislar.map(s=>{
+    const d = new Date(s.tarih);
+    const ds = d.toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit",year:"2-digit"});
+    return `<tr>
+      <td style="white-space:nowrap;font-size:.78rem;color:var(--muted)">${ds}</td>
+      <td><b>${esc(s.urun)}</b></td>
+      <td><span class="badge">${esc(s.pazar)}</span></td>
+      <td class="num">${fmt(s.fiyat)}</td>
+      <td class="num" style="color:var(--bad)">− ${fmt(s.kesinti)}</td>
+      <td class="num">${fmt(s.maliyet)}</td>
+      <td class="num" style="font-weight:700;color:${s.netKar>=0?'var(--ok)':'var(--bad)'}">${fmt(s.netKar)}</td>
+      <td class="num">${pct(s.marj)}</td>
+      <td><div class="rowbtns"><button class="btn btn-danger btn-sm" onclick="delSale('${s.id}')">Sil</button></div></td>
+    </tr>`;
+  }).join("");
+}
+
+/* ---------- Panel ---------- */
+function renderPanel(){
+  const avgMarj = S.satislar.length ? S.satislar.reduce((t,s)=>t+s.marj,0)/S.satislar.length : 0;
+  $("statCards").innerHTML = `
+    <div class="stat"><div class="sl">Hammadde</div><div class="sv">${S.hammaddeler.filter(h=>h.tip!=="ambalaj").length}</div></div>
+    <div class="stat"><div class="sl">Ambalaj Kalemi</div><div class="sv">${S.hammaddeler.filter(h=>h.tip==="ambalaj").length}</div></div>
+    <div class="stat"><div class="sl">Reçete</div><div class="sv">${S.receteler.length}</div></div>
+    <div class="stat"><div class="sl">Birim Genel Gider</div><div class="sv">${fmt(overheadPerUnit())}</div></div>
+    <div class="stat"><div class="sl">Ort. Kâr Marjı</div><div class="sv" style="color:${avgMarj>=0?'var(--ok)':'var(--bad)'}">${pct(avgMarj)}</div></div>`;
+  const pr = $("panelRecipes");
+  pr.innerHTML = S.receteler.length
+    ? S.receteler.map(r=>`<tr>
+        <td>${esc(r.ad)}</td>
+        <td class="num"><b>${fmt(recipeTotal(r))}</b></td>
+        <td style="text-align:right"><button class="btn btn-ghost btn-sm" onclick="openMk('${r.id}')">Maliyet Kartı</button></td>
+      </tr>`).join("")
+    : `<tr><td colspan="3" class="empty">Reçete eklendiğinde maliyetler burada listelenir.</td></tr>`;
+  const ps = $("panelSales");
+  ps.innerHTML = S.satislar.length
+    ? S.satislar.slice(0,8).map(s=>`<tr>
+        <td>${esc(s.urun)}</td><td><span class="badge">${esc(s.pazar)}</span></td>
+        <td class="num">${fmt(s.fiyat)}</td>
+        <td class="num" style="color:${s.netKar>=0?'var(--ok)':'var(--bad)'};font-weight:700">${fmt(s.netKar)}</td>
+      </tr>`).join("")
+    : `<tr><td colspan="4" class="empty">Pazaryeri sekmesinden hesaplama kaydedin.</td></tr>`;
+}
+
+/* ---------- Yedekleme ---------- */
+function exportData(share){
+  const data = JSON.stringify(S, null, 2);
+  const d = new Date();
+  const fname = `enacore-yedek-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.json`;
+  const blob = new Blob([data], {type:"application/json"});
+  if(share && navigator.share){
+    const file = new File([blob], fname, {type:"application/json"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({files:[file], title:"Enacore Yedek"}).catch(()=>{});
+      return;
+    }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("Yedek indirildi: " + fname);
+}
+function importData(){
+  const f = $("importFile").files[0];
+  if(!f){ toast("Önce bir yedek dosyası seçin"); return; }
+  if(!confirm("Mevcut verilerin üzerine yazılacak. Devam edilsin mi?")) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try{
+      const obj = JSON.parse(rd.result);
+      if(!obj || !Array.isArray(obj.hammaddeler) || !Array.isArray(obj.receteler)) throw new Error("format");
+      S = migrate(obj);
+      persist(); renderAll(); resetHForm(); resetRForm();
+      toast("Yedek başarıyla yüklendi");
+    }catch(e){ toast("Dosya okunamadı — geçerli bir Enacore yedeği değil"); }
+  };
+  rd.readAsText(f);
+}
+function wipeData(){
+  if(!confirm("TÜM veriler silinecek. Bu işlem geri alınamaz. Emin misiniz?")) return;
+  if(!confirm("Son onay: yedek aldınız mı? Silme işlemi kalıcıdır.")) return;
+  S = defaultState();
+  persist(); renderAll(); resetHForm(); resetRForm();
+  toast("Tüm veriler sıfırlandı");
+}
+
+/* ---------- Sekmeler & render ---------- */
+function goTab(btn){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  btn.classList.add("active");
+  const page = btn.dataset.page;
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  $("page-"+page).classList.add("active");
+  if(page==="recete" && !document.querySelector("#ingRows .ingrow") && !editRId
+     && S.hammaddeler.some(h=>(h.tip||"hammadde")==="hammadde")) addRow("hammadde");
+  renderAll();
+}
+function goTabByName(name){
+  const btn = document.querySelector(`.tab[data-page="${name}"]`);
+  if(btn) goTab(btn);
+}
+function renderAll(){
+  renderHTables(); renderGiderTable(); renderGiderSummary();
+  renderRTable(); renderMpTable();
+  fillPazarSelect(); fillReceteSelect();
+  renderSalesTable(); renderPanel(); renderAccount();
+  calcRecipeForm();
+}
+
+/* ---------- Başlat ---------- */
+renderAll();
+onPPazar();
+$("loginPass").addEventListener("keydown", e => { if(e.key === "Enter") doLogin(); });
+$("loginEmail").addEventListener("keydown", e => { if(e.key === "Enter") $("loginPass").focus(); });
+(async function initAuth(){
+  if(!FB_READY){ showLock(); return; }
+  if(session){
+    try{ await cloudLoad(); renderAccount(); return; }   // oturum geçerli → doğrudan içeri
+    catch(e){ clearSession(); }
+  }
+  showLock();
+})();
+</script>
+</body>
+</html>
