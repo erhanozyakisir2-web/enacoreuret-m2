@@ -316,7 +316,7 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
       <div class="hsub">Oto Bakım Ürünleri · Üretim Maliyet & Pazaryeri Kârlılık Sistemi</div>
     </div>
     <button class="hbtn" onclick="manualSync()" title="Buluttan yenile">⟳</button>
-    <span class="vbadge"><span class="savedot" id="savedot"></span>v2.0</span>
+    <span class="vbadge"><span class="savedot" id="savedot"></span>v2.1</span>
     <button class="hbtn" onclick="logout()" title="Oturumu kapat">Çıkış</button>
   </div>
   <nav>
@@ -450,7 +450,13 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
       <div><label>Ürün Kodu / Barkod (opsiyonel)</label><input id="rKod" placeholder="ENC-JT-5000"></div>
     </div>
     <div class="divider"></div>
-    <h3>1 · Hammadde İçeriği</h3>
+    <h3>1 · Hammadde İçeriği (Parti / Kazan Bazında)</h3>
+    <p class="hint" style="margin-top:0">Hammadde miktarlarını <b>tüm parti için</b> girin (örn. 1000 L'lik IBC üretimi). Aşağıya parti hacmini ve şişe hacmini yazın — kaç adet ürün çıkacağı ve <b>1 adet şişenin maliyeti</b> otomatik hesaplanır. Reçeteyi tek ürün bazında giriyorsanız bu iki alanı boş bırakın.</p>
+    <div class="frow c2">
+      <div><label>Parti Üretim Hacmi (Litre)</label><input id="rPartiL" type="number" step="any" min="0" placeholder="Örn: 1000" oninput="calcRecipeForm()"></div>
+      <div><label>Şişe / Ambalaj Hacmi (ml)</label><input id="rSiseMl" type="number" step="any" min="0" placeholder="Örn: 500" oninput="calcRecipeForm()"></div>
+    </div>
+    <div class="infobox" id="rAdetInfo" style="display:none"></div>
     <div id="ingRows"></div>
     <button class="btn btn-ghost btn-sm" onclick="addRow('hammadde')">+ Hammadde Satırı</button>
     <div class="divider"></div>
@@ -469,8 +475,9 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
     <div id="stepRows"></div>
     <button class="btn btn-ghost btn-sm" onclick="addStepRow()">+ Adım Ekle</button>
     <div class="divider"></div>
-    <div class="subtotal"><span>Hammadde Toplamı</span><b id="rSubIng">₺0,00</b></div>
-    <div class="subtotal"><span>Ambalaj Toplamı</span><b id="rSubAmb">₺0,00</b></div>
+    <div class="subtotal"><span>Hammadde — Parti Toplamı</span><b id="rSubIng">₺0,00</b></div>
+    <div class="subtotal"><span>Hammadde — 1 Adet Payı</span><b id="rSubIngUnit">₺0,00</b></div>
+    <div class="subtotal"><span>Ambalaj Toplamı (1 adet)</span><b id="rSubAmb">₺0,00</b></div>
     <div class="subtotal"><span>İşçilik</span><b id="rSubIsc">₺0,00</b></div>
     <div class="subtotal"><span>Genel Gider Payı</span><b id="rSubGen">₺0,00</b></div>
     <div class="totalline"><span class="tl">Birim Üretim Maliyeti</span><span class="tv" id="rTotal">₺0,00</span></div>
@@ -642,7 +649,7 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
    Yenilikler: kalem kalem genel giderler, ayrı ambalaj bölümü,
    ürün başına tam maliyet kartı.
 ============================================================= */
-const APP_VERSION = "2.0";
+const APP_VERSION = "2.1";
 const LS_KEY = "enacore_v1";
 
 /* =============================================================
@@ -849,6 +856,8 @@ function migrate(s){
   s.receteler.forEach(r => {
     if(!Array.isArray(r.ambalaj)) r.ambalaj = [];
     if(!Array.isArray(r.adimlar)) r.adimlar = [];
+    if(!isFinite(r.partiHacim)) r.partiHacim = 0;
+    if(!isFinite(r.sise)) r.sise = 0;
     // v1.0'daki tek kalemlik "genel gider" alanını işçiliğe taşı (veri kaybını önlemek için)
     if(isFinite(r.genel) && r.genel > 0){ r.iscilik = (r.iscilik||0) + r.genel; }
     delete r.genel;
@@ -1086,12 +1095,18 @@ function readSteps(){
   return steps;
 }
 
+function recipeAdet(r){
+  // Parti hacmi (L) ve şişe hacmi (ml) girilmişse üretilen adet; yoksa 1 (tek ürün bazlı reçete)
+  return (r.partiHacim > 0 && r.sise > 0) ? (r.partiHacim * 1000) / r.sise : 1;
+}
 function recipeParts(r){
-  const ing = listCost(r.icerik);
-  const amb = listCost(r.ambalaj);
+  const ingBatch = listCost(r.icerik);        // parti (kazan) toplam hammadde maliyeti
+  const adet = recipeAdet(r);
+  const ing = ingBatch / adet;                // 1 adet başına hammadde payı
+  const amb = listCost(r.ambalaj);            // ambalaj 1 adet bazında girilir
   const isc = r.iscilik || 0;
   const gen = overheadPerUnit();
-  return {ing, amb, isc, gen, total: ing + amb + isc + gen};
+  return {ingBatch, adet, ing, amb, isc, gen, total: ing + amb + isc + gen};
 }
 function recipeTotal(r){ return recipeParts(r).total; }
 
@@ -1105,14 +1120,26 @@ function calcRecipeForm(){
     r.querySelector(".icost").textContent = fmt(c);
     if(r.dataset.tip === "ambalaj") subAmb += c; else subIng += c;
   });
+  const partiL = num("rPartiL"), siseMl = num("rSiseMl");
+  const adet = (partiL > 0 && siseMl > 0) ? (partiL * 1000) / siseMl : 1;
+  const ingUnit = subIng / adet;
   const isc = num("rIscilik");
   const gen = overheadPerUnit();
+  // Adet bilgi kutusu: "1000 L ÷ 500 ml = 2000 adet · 1 şişe hammadde maliyeti: ₺X"
+  const info = $("rAdetInfo");
+  if(partiL > 0 && siseMl > 0){
+    info.style.display = "block";
+    info.innerHTML = `🧪 <b>${partiL.toLocaleString("tr-TR")} L</b> parti ÷ <b>${siseMl.toLocaleString("tr-TR")} ml</b> şişe = <b>${adet.toLocaleString("tr-TR",{maximumFractionDigits:1})} adet</b> ürün çıkar · 1 adet şişenin hammadde maliyeti: <b>${fmt(ingUnit)}</b>`;
+  }else{
+    info.style.display = "none";
+  }
   $("rSubIng").textContent = fmt(subIng);
+  $("rSubIngUnit").textContent = fmt(ingUnit) + (adet > 1 ? "  (" + adet.toLocaleString("tr-TR",{maximumFractionDigits:1}) + " adet)" : "");
   $("rSubAmb").textContent = fmt(subAmb);
   $("rSubIsc").textContent = fmt(isc);
   $("rSubGen").textContent = fmt(gen);
   $("rGenelView").value = fmt(gen) + (S.uretimAdet>0 ? "" : "  (Genel Giderler sekmesinden ayarlayın)");
-  $("rTotal").textContent = fmt(subIng + subAmb + isc + gen);
+  $("rTotal").textContent = fmt(ingUnit + subAmb + isc + gen);
 }
 function saveRecipe(){
   const ad = $("rAd").value.trim();
@@ -1120,7 +1147,8 @@ function saveRecipe(){
   const icerik = readRows("hammadde");
   const ambalaj = readRows("ambalaj");
   if(!icerik.length && !ambalaj.length){ toast("En az bir hammadde veya ambalaj satırı ekleyin"); return; }
-  const data = {ad, kod:$("rKod").value.trim(), icerik, ambalaj, iscilik:num("rIscilik"), adimlar:readSteps()};
+  const data = {ad, kod:$("rKod").value.trim(), icerik, ambalaj, iscilik:num("rIscilik"),
+    partiHacim:num("rPartiL"), sise:num("rSiseMl"), adimlar:readSteps()};
   if(editRId){
     const r = S.receteler.find(x=>x.id===editRId);
     if(r) Object.assign(r, data);
@@ -1136,6 +1164,7 @@ function editRecipe(id){
   editRId = id;
   $("rAd").value=r.ad; $("rKod").value=r.kod||"";
   $("rIscilik").value=r.iscilik||"";
+  $("rPartiL").value = r.partiHacim || ""; $("rSiseMl").value = r.sise || "";
   $("ingRows").innerHTML = ""; $("ambRows").innerHTML = ""; $("stepRows").innerHTML = "";
   (r.icerik||[]).forEach(i=>$("ingRows").insertAdjacentHTML("beforeend", rowHtml("hammadde", i.hid, i.miktar)));
   (r.ambalaj||[]).forEach(i=>$("ambRows").insertAdjacentHTML("beforeend", rowHtml("ambalaj", i.hid, i.miktar)));
@@ -1148,7 +1177,7 @@ function editRecipe(id){
 }
 function resetRForm(){
   editRId = null;
-  ["rAd","rKod","rIscilik"].forEach(i=>$(i).value="");
+  ["rAd","rKod","rIscilik","rPartiL","rSiseMl"].forEach(i=>$(i).value="");
   $("ingRows").innerHTML = ""; $("ambRows").innerHTML = ""; $("stepRows").innerHTML = "";
   $("rFormTitle").textContent = "Yeni Reçete Oluştur";
   $("rSaveBtn").textContent = "Reçeteyi Kaydet"; $("rCancelBtn").style.display="none";
@@ -1165,7 +1194,7 @@ function renderRTable(){
   tb.innerHTML = S.receteler.map(r=>{
     const p = recipeParts(r);
     return `<tr>
-      <td><b>${esc(r.ad)}</b><br><span style="font-size:.72rem;color:var(--muted)">${(r.icerik||[]).length} hammadde · ${(r.ambalaj||[]).length} ambalaj · ${(r.adimlar||[]).length} adım</span></td>
+      <td><b>${esc(r.ad)}</b><br><span style="font-size:.72rem;color:var(--muted)">${p.adet>1 ? `${r.partiHacim.toLocaleString("tr-TR")} L parti → ${p.adet.toLocaleString("tr-TR",{maximumFractionDigits:1})} adet · ` : ""}${(r.icerik||[]).length} hammadde · ${(r.ambalaj||[]).length} ambalaj · ${(r.adimlar||[]).length} adım</span></td>
       <td>${r.kod? `<span class="badge">${esc(r.kod)}</span>`:"—"}</td>
       <td class="num">${fmt(p.ing)}</td>
       <td class="num">${fmt(p.amb)}</td>
@@ -1207,14 +1236,19 @@ function openMk(id){
       </div>`).join("")
     : `<div class="mrow"><span class="mn" style="color:var(--muted)">${S.giderler.length? "Aylık üretim adedi girilmedi — pay hesaplanamıyor" : "Genel gider kalemi tanımlı değil"}</span></div>`;
   $("mkBody").innerHTML = `
-    <div class="msec"><span>Hammaddeler</span><span>${fmt(p.ing)}</span></div>
+    ${p.adet > 1 ? `
+    <div class="msec"><span>Parti Bilgisi</span><span>${p.adet.toLocaleString("tr-TR",{maximumFractionDigits:1})} adet</span></div>
+    <div class="mrow"><span class="mn">Parti üretim hacmi</span><span class="mv">${r.partiHacim.toLocaleString("tr-TR")} L</span></div>
+    <div class="mrow"><span class="mn">Şişe / ambalaj hacmi</span><span class="mv">${r.sise.toLocaleString("tr-TR")} ml</span></div>` : ""}
+    <div class="msec"><span>Hammaddeler ${p.adet > 1 ? "(parti toplamı)" : ""}</span><span>${fmt(p.ingBatch)}</span></div>
     ${mkLines(r.icerik)}
-    <div class="msec"><span>Ambalaj</span><span>${fmt(p.amb)}</span></div>
+    ${p.adet > 1 ? `<div class="mrow"><span class="mn"><b>1 adet şişe hammadde payı</b></span><span class="md">${fmt(p.ingBatch)} ÷ ${p.adet.toLocaleString("tr-TR",{maximumFractionDigits:1})} adet</span><span class="mv"><b>${fmt(p.ing)}</b></span></div>` : ""}
+    <div class="msec"><span>Ambalaj (1 adet)</span><span>${fmt(p.amb)}</span></div>
     ${mkLines(r.ambalaj)}
     <div class="msec"><span>İşçilik</span><span>${fmt(p.isc)}</span></div>
     <div class="msec"><span>Genel Gider Payı</span><span>${fmt(p.gen)}</span></div>
     ${giderRows}
-    <div class="totalline" style="margin-top:16px"><span class="tl">Toplam Birim Maliyet</span><span class="tv">${fmt(p.total)}</span></div>
+    <div class="totalline" style="margin-top:16px"><span class="tl">1 Adet Birim Maliyet</span><span class="tv">${fmt(p.total)}</span></div>
     ${(r.adimlar||[]).length ? `
     <div class="msec" style="margin-top:20px"><span>Üretim Talimatı</span><span>${r.adimlar.length} adım</span></div>
     ${r.adimlar.map((a,i)=>`<div class="mstep"><span class="msn">${i+1}.</span><span>${esc(a)}</span></div>`).join("")}` : ""}`;
