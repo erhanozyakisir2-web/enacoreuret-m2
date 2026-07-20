@@ -503,6 +503,10 @@ th.num{font-family:'Saira Condensed',sans-serif;text-align:right}
 <section class="page" id="page-recete">
   <div class="card">
     <h2 id="rFormTitle">Yeni Reçete Oluştur</h2>
+    <div class="infobox" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between">
+      <div style="flex:1;min-width:220px">🧪 <b>Enacore Hazır Reçete Kütüphanesi</b> — 9 premium formülü (Lastik, Torpido, APC, Motor, Döşeme, Tampon, Hızlı Cila, Anti-Fog) hammaddeleriyle birlikte tek tıkla ekleyin. Mevcut verileriniz silinmez; fiyatları sonra siz girersiniz.</div>
+      <button class="btn btn-primary btn-sm" onclick="loadEnacoreLibrary()">📥 Reçete Kütüphanesini Yükle</button>
+    </div>
     <p class="hint">Bir birim ürün (örn. 1 adet 5L Jant Temizleyici) için kullanılan hammadde ve ambalaj miktarlarını girin. Miktar, kalemin birimi cinsindendir.</p>
     <div class="frow c2">
       <div><label>Ürün Adı</label><input id="rAd" placeholder="Örn: Enacore Jant Temizleyici 5L"></div>
@@ -1370,6 +1374,291 @@ function calcRecipeForm(){
     hero.style.display = "none";
   }
 }
+
+/* ==================================================================
+   ENACORE REÇETE KÜTÜPHANESİ (v1 — Claude ile hazırlanan formüller)
+   Tek tıkla: gerekli hammaddeleri (fiyat 0 ile) + reçeteleri mevcut
+   verinin ÜSTÜNE ekler. Var olan kalemleri/reçeteleri tekrar eklemez.
+   Fiyatlar 0 gelir — Hammadde & Ambalaj sekmesinden fiyat girmelisiniz.
+   Tüm reçeteler 20 L parti / 500 ml şişe → 40 adet baz alınmıştır.
+   ================================================================== */
+const ENACORE_LIB = {
+  // Gerekli hammadde ve ambalaj kalemleri (birim = alım birimi)
+  // fiyat 0 → kullanıcı sonradan girer. miktar = "1 birim fiyatı" mantığı
+  // için 1 alınır (örn. 1 kg / 1 L başına fiyat gir).
+  hammaddeler: [
+    // --- Kimyasallar (hammadde) ---
+    {ad:"Saf / Demineralize Su", tip:"hammadde", birim:"L"},
+    {ad:"%60 Aktif Silikon Emülsiyonu (PDMS)", tip:"hammadde", birim:"kg"},
+    {ad:"Amino Fonksiyonel Silikon Emülsiyonu", tip:"hammadde", birim:"kg"},
+    {ad:"Bitkisel Gliserin", tip:"hammadde", birim:"kg"},
+    {ad:"Dehydol LT7", tip:"hammadde", birim:"kg"},
+    {ad:"Kokamidopropil Betain (CAPB %35)", tip:"hammadde", birim:"kg"},
+    {ad:"Sodyum Metasilikat Pentahidrat", tip:"hammadde", birim:"kg"},
+    {ad:"Sodyum Sitrat", tip:"hammadde", birim:"kg"},
+    {ad:"Sitrik Asit", tip:"hammadde", birim:"kg"},
+    {ad:"Sodyum Glukonat", tip:"hammadde", birim:"kg"},
+    {ad:"Bütil Glikol (EGBE)", tip:"hammadde", birim:"kg"},
+    {ad:"SLES (Sodyum Lauril Eter Sülfat)", tip:"hammadde", birim:"kg"},
+    {ad:"PEG-400 (Polietilen Glikol)", tip:"hammadde", birim:"kg"},
+    {ad:"Kathon CG (Koruyucu)", tip:"hammadde", birim:"kg"},
+    {ad:"Parfüm / Esans", tip:"hammadde", birim:"kg"},
+    {ad:"Konsantre Toz Boya", tip:"hammadde", birim:"gr"},
+    // --- Ambalaj ---
+    {ad:"500 ml HDPE Şişe", tip:"ambalaj", birim:"adet"},
+    {ad:"Tetik / Sprey Başlığı (standart)", tip:"ambalaj", birim:"adet"},
+    {ad:"Etiket (500 ml)", tip:"ambalaj", birim:"adet"},
+    {ad:"Koli (12'li)", tip:"ambalaj", birim:"adet"}
+  ],
+  // Reçeteler — miktarlar 20 L parti içindir (birim: hammadde biriminde).
+  // Su ~kg≈L, sıvı ml kalemleri kg'a çevrildi (~1.0 yoğunluk varsayımı;
+  // silikon emülsiyon ve gliserin için pratik yaklaşık değer).
+  receteler: [
+    { ad:"Enacore Lastik Parlatıcı (Premium)", kod:"ENC-LP-500",
+      icerik:[
+        ["Saf / Demineralize Su", 14.9],
+        ["%60 Aktif Silikon Emülsiyonu (PDMS)", 4.4],
+        ["Bitkisel Gliserin", 0.15],
+        ["Dehydol LT7", 0.015],
+        ["Kathon CG (Koruyucu)", 0.02],
+        ["Konsantre Toz Boya", 0.2]
+      ],
+      adimlar:[
+        "Suyun büyük kısmını (~11 L) kaba/bidona al.",
+        "Gliserin + Dehydol'ü ekleyip 2-3 dk karıştır.",
+        "Boyayı ayrı kapta az suyla çöz, süzerek ekle.",
+        "PDMS emülsiyonunu YAVAŞ ve düşük devirde ekle (çırpma).",
+        "Kathon'u ekle, kalan suyla 20 L'ye tamamla, 5 dk karıştır.",
+        "UYGULAMA: Temiz+KURU lastiğe ince kat, 5-10 dk beklet."
+      ] },
+
+    { ad:"Enacore Lastik Parlatıcı FLAGSHIP (Amino'lu)", kod:"ENC-LPF-500",
+      icerik:[
+        ["Saf / Demineralize Su", 14.9],
+        ["%60 Aktif Silikon Emülsiyonu (PDMS)", 3.6],
+        ["Amino Fonksiyonel Silikon Emülsiyonu", 0.8],
+        ["Bitkisel Gliserin", 0.15],
+        ["Dehydol LT7", 0.015],
+        ["Kathon CG (Koruyucu)", 0.02],
+        ["Konsantre Toz Boya", 0.2]
+      ],
+      adimlar:[
+        "Suyun büyük kısmını al, gliserin+Dehydol+boya ekle.",
+        "ÖNCE PDMS emülsiyonunu yavaş devirde ekle, dağıt.",
+        "SONRA amino emülsiyonu AYRI olarak yavaşça ekle (önceden birleştirme).",
+        "pH 7,5-8 hedefle (gerekirse birkaç damla TEA).",
+        "Kathon + kalan su ile 20 L'ye tamamla.",
+        "İlk partide 1-2 L deneme yapıp 48 saat faz ayrışması kontrolü."
+      ] },
+
+    { ad:"Enacore Torpido / Plastik Parlatıcı", kod:"ENC-TP-500",
+      icerik:[
+        ["Saf / Demineralize Su", 15.7],
+        ["%60 Aktif Silikon Emülsiyonu (PDMS)", 3.4],
+        ["Bitkisel Gliserin", 0.2],
+        ["Dehydol LT7", 0.01],
+        ["Kathon CG (Koruyucu)", 0.02],
+        ["Parfüm / Esans", 0.06]
+      ],
+      adimlar:[
+        "Su + gliserin + Dehydol'ü karıştır.",
+        "PDMS emülsiyonunu yavaş devirde ekle.",
+        "Kathon + parfüm ekle, 20 L'ye tamamla.",
+        "UYGULAMA: Torpidoya ince sür, 3-5 dk beklet, mikrofiberle fazlasını sil+parlat."
+      ] },
+
+    { ad:"Enacore Genel Amaçlı Temizleyici (APC)", kod:"ENC-APC-500",
+      icerik:[
+        ["Saf / Demineralize Su", 17.3],
+        ["Sodyum Metasilikat Pentahidrat", 0.3],
+        ["Bütil Glikol (EGBE)", 0.6],
+        ["Dehydol LT7", 0.4],
+        ["SLES (Sodyum Lauril Eter Sülfat)", 0.3],
+        ["Kathon CG (Koruyucu)", 0.02],
+        ["Parfüm / Esans", 0.06]
+      ],
+      adimlar:[
+        "Suyun büyük kısmını ılık al, metasilikatı çöz.",
+        "Bütil glikol + Dehydol ekle.",
+        "SLES'i yavaş ekle (aşırı köpürür).",
+        "Kathon + parfüm, 20 L'ye tamamla.",
+        "DİLÜSYON: Ağır 1:4 · Orta 1:10 · Hafif 1:20.",
+        "UYARI: Çıplak alüminyumda bekletme, durula."
+      ] },
+
+    { ad:"Enacore Döşeme & Koltuk Temizleyici", kod:"ENC-DK-500",
+      icerik:[
+        ["Saf / Demineralize Su", 18.2],
+        ["SLES (Sodyum Lauril Eter Sülfat)", 0.5],
+        ["Dehydol LT7", 0.25],
+        ["Bütil Glikol (EGBE)", 0.2],
+        ["Sodyum Sitrat", 0.06],
+        ["Kathon CG (Koruyucu)", 0.02],
+        ["Parfüm / Esans", 0.06]
+      ],
+      adimlar:[
+        "Suyu ılık al, sitratı çöz, Dehydol+bütil glikol ekle.",
+        "SLES'i YAVAŞ ekle (köpük).",
+        "Kathon + parfüm, 20 L'ye tamamla.",
+        "UYGULAMA: Püskürt, fırçala, köpüğü NEMLİ bezle al. Az ürün + sil.",
+        "Koyu/desenli kumaşta önce görünmez bölgede test."
+      ] },
+
+    { ad:"Enacore Motor Temizleyici (Solventsiz)", kod:"ENC-MT-500",
+      icerik:[
+        ["Saf / Demineralize Su", 17.6],
+        ["Sodyum Metasilikat Pentahidrat", 0.6],
+        ["Sodyum Sitrat", 0.25],
+        ["Dehydol LT7", 0.6],
+        ["Kokamidopropil Betain (CAPB %35)", 0.3],
+        ["Sodyum Glukonat", 0.1],
+        ["Kathon CG (Koruyucu)", 0.02],
+        ["Parfüm / Esans", 0.04]
+      ],
+      adimlar:[
+        "Suyu ılık (40-50°C) al, metasilikatı çöz.",
+        "Sitrat + glukonatı çöz.",
+        "Dehydol + CAPB ekle (yavaş, köpük).",
+        "Kathon + parfüm, 20 L'ye tamamla.",
+        "DİLÜSYON: Ağır 1:3 · Orta 1:7 · Hafif 1:12.",
+        "UYGULAMA: Motor SOĞUKKEN, elektroniği koru, nemli beklet, durula.",
+        "UYARI: Alüminyumda bekletme. Yanıcı değil ama alkali — eldiven/gözlük."
+      ] },
+
+    { ad:"Enacore Tampon & Plastik Temizleyici", kod:"ENC-TPT-500",
+      icerik:[
+        ["Saf / Demineralize Su", 18.4],
+        ["Sodyum Metasilikat Pentahidrat", 0.2],
+        ["Dehydol LT7", 0.4],
+        ["Kokamidopropil Betain (CAPB %35)", 0.25],
+        ["Sodyum Sitrat", 0.1],
+        ["Kathon CG (Koruyucu)", 0.02],
+        ["Parfüm / Esans", 0.04]
+      ],
+      adimlar:[
+        "Suyu ılık al, metasilikat + sitratı çöz.",
+        "Dehydol + CAPB ekle (yavaş).",
+        "Kathon + parfüm, 20 L'ye tamamla.",
+        "UYGULAMA: Dış plastiğe püskürt, 1-2 dk beklet, fırçala, durula.",
+        "Sonrasında trim dressing/plastik parlatıcı önerilir (çapraz satış)."
+      ] },
+
+    { ad:"Enacore Hızlı Cila / Quick Detailer", kod:"ENC-HC-500",
+      icerik:[
+        ["Saf / Demineralize Su", 18.7],
+        ["%60 Aktif Silikon Emülsiyonu (PDMS)", 0.5],
+        ["Amino Fonksiyonel Silikon Emülsiyonu", 0.25],
+        ["Bitkisel Gliserin", 0.1],
+        ["Dehydol LT7", 0.03],
+        ["Sitrik Asit", 0.015],
+        ["Kathon CG (Koruyucu)", 0.02],
+        ["Parfüm / Esans", 0.04]
+      ],
+      adimlar:[
+        "Su + sitrik + gliserin + Dehydol karıştır.",
+        "ÖNCE PDMS, SONRA amino emülsiyonu ayrı ayrı yavaş ekle.",
+        "Kathon + parfüm, 20 L'ye tamamla (çırpma).",
+        "pH 5-6 hedefle.",
+        "UYGULAMA: Soğuk boyaya püskürt, mikrofiberle yay, 2. bezle parlat.",
+        "Camdan uzak tut (silecek performansı)."
+      ] },
+
+    { ad:"Enacore Buğu Önleyici / Anti-Fog", kod:"ENC-BO-500",
+      icerik:[
+        ["Saf / Demineralize Su", 18.5],
+        ["Dehydol LT7", 0.3],
+        ["Bitkisel Gliserin", 0.4],
+        ["PEG-400 (Polietilen Glikol)", 0.2],
+        ["Kokamidopropil Betain (CAPB %35)", 0.1],
+        ["Sitrik Asit", 0.01],
+        ["Kathon CG (Koruyucu)", 0.02],
+        ["Parfüm / Esans", 0.02]
+      ],
+      adimlar:[
+        "Su + sitrik, sonra gliserin + PEG ekle.",
+        "Dehydol + CAPB'yi yavaş ekle (köpük).",
+        "Kathon + parfüm, 20 L'ye tamamla.",
+        "UYGULAMA: İç cama TEMİZ+KURU yüzeye ince püskürt, mikrofiberle İYİCE parlat.",
+        "Az ürün + iyi parlatma = izsiz. Fazlası bulanıklık yapar."
+      ] }
+  ]
+};
+
+function loadEnacoreLibrary(){
+  const msg = "Enacore Reçete Kütüphanesi yüklenecek:\n\n" +
+    "• " + ENACORE_LIB.receteler.length + " reçete (20 L parti / 500 ml şişe → 40 adet)\n" +
+    "• Gerekli hammadde ve ambalaj kalemleri (fiyat 0 ile)\n\n" +
+    "Mevcut verileriniz SİLİNMEZ, sadece üstüne eklenir. " +
+    "Aynı isimli kalem/reçete varsa tekrar eklenmez.\n\n" +
+    "Fiyatları sonra 'Hammadde & Ambalaj' sekmesinden girmeniz gerekir.\n\nDevam edilsin mi?";
+  if(!confirm(msg)) return;
+
+  const norm = s => String(s||"").toLocaleLowerCase("tr-TR").trim();
+  let hEklendi = 0, rEklendi = 0, atlandi = 0;
+
+  // 1) Hammadde/ambalaj kalemlerini ekle (isim eşleşmesi varsa atla)
+  ENACORE_LIB.hammaddeler.forEach(item => {
+    const varMi = S.hammaddeler.some(h => norm(h.ad) === norm(item.ad));
+    if(!varMi){
+      S.hammaddeler.push({id:uid(), ad:item.ad, tip:item.tip, birim:item.birim, miktar:1, fiyat:0});
+      hEklendi++;
+    }
+  });
+
+  // isim → id haritası (yeni + mevcut hepsi)
+  const hMap = {};
+  S.hammaddeler.forEach(h => { hMap[norm(h.ad)] = h.id; });
+
+  // 2) Reçeteleri ekle (aynı isim veya aynı kod varsa atla)
+  ENACORE_LIB.receteler.forEach(rec => {
+    const varMi = S.receteler.some(r =>
+      norm(r.ad) === norm(rec.ad) || (rec.kod && norm(r.kod) === norm(rec.kod)));
+    if(varMi){ atlandi++; return; }
+
+    const icerik = (rec.icerik||[]).map(([ad, miktar]) => {
+      const hid = hMap[norm(ad)];
+      return hid ? {hid, miktar} : null;
+    }).filter(Boolean);
+
+    // Standart ambalaj: 40 adet şişe/tetik/etiket + ~3.3 koli (12'li)
+    const ambalaj = [];
+    const ambStd = [
+      ["500 ml HDPE Şişe", 40],
+      ["Tetik / Sprey Başlığı (standart)", 40],
+      ["Etiket (500 ml)", 40],
+      ["Koli (12'li)", 40/12]
+    ];
+    ambStd.forEach(([ad, adet]) => {
+      const hid = hMap[norm(ad)];
+      if(hid) ambalaj.push({hid, miktar:Math.round(adet*100)/100});
+    });
+
+    S.receteler.push({
+      id: uid(),
+      ad: rec.ad,
+      kod: rec.kod || "",
+      icerik,
+      ambalaj,
+      iscilik: 0,
+      partiHacim: 20,   // 20 L parti
+      sise: 500,        // 500 ml şişe → 40 adet
+      adimlar: rec.adimlar || [],
+      satisFiyat: 0
+    });
+    rEklendi++;
+  });
+
+  persist(); renderAll();
+  toast(rEklendi + " reçete + " + hEklendi + " kalem eklendi" +
+        (atlandi ? " (" + atlandi + " reçete zaten vardı)" : ""));
+  alert("✅ Kütüphane yüklendi!\n\n" +
+    "Eklenen reçete: " + rEklendi + "\n" +
+    "Eklenen hammadde/ambalaj: " + hEklendi + "\n" +
+    (atlandi ? "Zaten var olan reçete (atlandı): " + atlandi + "\n" : "") +
+    "\nŞimdi 'Hammadde & Ambalaj' sekmesinden fiyatları girin — " +
+    "maliyet ve kârlılık otomatik hesaplanacak.");
+}
+
 function saveRecipe(){
   const ad = $("rAd").value.trim();
   if(!ad){ toast("Ürün adı girin"); return; }
